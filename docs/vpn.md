@@ -58,6 +58,39 @@ rdpanel vpn setup --endpoint <same> --address <same> --server-key-stdin < server
 rdpanel vpn add-device --public-key <key> --address 10.66.66.2 MacBook
 ```
 
+### HTTPS
+
+The panel can have its own name with a trusted certificate inside WireGuard, for example
+`https://panel.example.com`, while it stays unreachable from the internet. It gets and renews
+a Let's Encrypt certificate itself, without credentials of your DNS provider: only the name
+of the check record is delegated to this server.
+
+| DNS record | type | value |
+|---|---|---|
+| `panel` | A, no proxy | the server's VPN address (`10.66.66.1`) |
+| `_acme-challenge.panel` | NS | a public name of this server |
+
+```yaml
+    environment:
+      RDPANEL_ACME_HOST: panel.example.com
+      RDPANEL_PUBLIC_URL: https://panel.example.com
+    ports:
+      - "53:5353/udp"
+      - "53:5353/tcp"
+```
+
+- Port 53 must be open in the firewall, also later: certificates are renewed after two
+  thirds of their lifetime. The panel answers there only while a certificate is being
+  issued, and only for that one name.
+- Do not switch `RDPANEL_PUBLIC_URL` to `https://` before the VPN page shows the HTTPS
+  address: sign-in to the panel then works over HTTPS only.
+- Port 80 redirects to HTTPS. The plain port (21114) stays open inside the VPN for the
+  RustDesk client API.
+- When renewal fails until the certificate expires, the VPN page shows why. To sign in
+  meanwhile, set `RDPANEL_PUBLIC_URL` to `http://10.66.66.1:21114` for that time.
+- The host name becomes public in certificate transparency logs.
+- Private keys are encrypted in the database, like the VPN keys.
+
 ## Tailscale
 
 Turn it on, open the sign-in link and add the server to your Tailscale account. No port has
@@ -74,7 +107,7 @@ The node uploads no logs to Tailscale. **Sign out** removes it from the tailnet.
 - You cannot turn off the VPN you are connected through, or remove your own device.
 - `/metrics` and `/internal` answer 404 to VPN devices, whatever their IP allow-lists say.
 - API tokens never see the Tailscale sign-in link: whoever opens it owns the node.
-- The panel is served over plain HTTP inside the tunnel, which encrypts it. If
+- Without [HTTPS](#https), the panel is served over plain HTTP inside the tunnel, which encrypts it. If
   `RDPANEL_ADMIN_URL` (or `RDPANEL_PUBLIC_URL`) is `https://`, session cookies are only sent
   over HTTPS, and signing in to the panel at the VPN address does not work. The RustDesk
   client API is not affected.

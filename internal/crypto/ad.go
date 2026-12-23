@@ -26,6 +26,8 @@ import "strconv"
 //	settings["federation.peer.<id>.token"].token_enc "settings.federation_peer_token:<peer id>"
 //	settings["vpn.wireguard"].private_key_enc "settings.wireguard_key:0"
 //	settings["vpn.tailscale.state"].state_enc "settings.tailscale_state:0"
+//	settings["https.certificate"].data_enc "settings.https_certificate:0"
+//	settings["https.account"].data_enc    "settings.https_account:0"
 //
 // Because the AD contains the row id, a row must be inserted first (to learn
 // its id) and the ciphertext written afterwards, or the id must be known in
@@ -115,6 +117,20 @@ const ScopeWireGuardKey = "settings.wireguard_key"
 
 // WireGuardKeyAD is the AD of the stored WireGuard server key.
 func WireGuardKeyAD() string { return AD(ScopeWireGuardKey, 0) }
+
+// ScopeHTTPSAccount seals the ACME account key (settings key "https.account"; a
+// single value, id 0).
+const ScopeHTTPSAccount = "settings.https_account"
+
+// HTTPSAccountAD is the AD of the stored ACME account.
+func HTTPSAccountAD() string { return AD(ScopeHTTPSAccount, 0) }
+
+// ScopeHTTPSCertificate seals the certificate with its private key (settings
+// key "https.certificate"; a single value, id 0).
+const ScopeHTTPSCertificate = "settings.https_certificate"
+
+// HTTPSCertificateAD is the AD of the stored certificate.
+func HTTPSCertificateAD() string { return AD(ScopeHTTPSCertificate, 0) }
 
 // ScopeTailscaleState seals the state of the embedded Tailscale node, which
 // contains its private key (settings key "vpn.tailscale.state"; id 0).

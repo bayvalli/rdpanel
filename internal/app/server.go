@@ -55,7 +55,9 @@ func (a *App) Handler() http.Handler {
 		httpx.Logger(a.Log),
 		httpx.Recoverer(a.Log),
 		a.httpMetrics.Middleware,
-		web.SecurityHeaders(cfg.HTTPS(), webClientConnectSources(cfg)),
+		// No HSTS for a certificate the panel gets itself: browsers would keep
+		// refusing the plain port, which is the way in when renewal fails.
+		web.SecurityHeaders(cfg.HTTPS() && cfg.ACME.Host == "", webClientConnectSources(cfg)),
 	)
 
 	r.Get("/healthz", a.handleHealthz)

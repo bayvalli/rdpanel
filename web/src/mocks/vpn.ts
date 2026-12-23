@@ -12,6 +12,7 @@ const invalid = (fields: Record<string, string>) =>
 
 const vpn: S["VPNStatus"] = {
   http_port: 21114,
+  https: null,
   via: null,
   wireguard: {
     enabled: false,

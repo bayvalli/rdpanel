@@ -49,12 +49,14 @@ type peerStats struct {
 type wgTunnel struct {
 	spec  wgSpec
 	dev   *device.Device
-	srv   *http.Server
+	srvs  map[int]*http.Server
 	meter *packetMeter
 	peers map[Key]netip.Addr
 }
 
-func startWireGuard(spec wgSpec, peers []wgPeer, httpPort int, srv *http.Server, log *slog.Logger) (*wgTunnel, error) {
+// startWireGuard serves srvs by TCP port inside the tunnel, with TLS where a
+// server has a TLSConfig.
+func startWireGuard(spec wgSpec, peers []wgPeer, srvs map[int]*http.Server, log *slog.Logger) (*wgTunnel, error) {
 	tun, stack, err := netstack.CreateNetTUN([]netip.Addr{spec.address}, nil, tunnelMTU)
 	if err != nil {
 		return nil, fmt.Errorf("network stack: %w", err)
@@ -69,7 +71,7 @@ func startWireGuard(spec wgSpec, peers []wgPeer, httpPort int, srv *http.Server,
 		Verbosef: device.DiscardLogf,
 		Errorf:   func(format string, args ...any) { log.Warn("wireguard: " + fmt.Sprintf(format, args...)) },
 	})
-	t := &wgTunnel{spec: spec, dev: dev, srv: srv, meter: meter, peers: map[Key]netip.Addr{}}
+	t := &wgTunnel{spec: spec, dev: dev, srvs: srvs, meter: meter, peers: map[Key]netip.Addr{}}
 	if err := dev.IpcSet(fmt.Sprintf("private_key=%s\nlisten_port=%d\n", hex.EncodeToString(spec.key[:]), spec.port)); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("configure: %w", err)
@@ -82,16 +84,22 @@ func startWireGuard(spec wgSpec, peers []wgPeer, httpPort int, srv *http.Server,
 		dev.Close()
 		return nil, fmt.Errorf("listen on UDP %d: %w", spec.port, err)
 	}
-	ln, err := stack.ListenTCP(&net.TCPAddr{Port: httpPort})
-	if err != nil {
-		dev.Close()
-		return nil, fmt.Errorf("listen in tunnel: %w", err)
-	}
-	go func() {
-		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Warn("wireguard: http server stopped", slog.Any("err", err))
+	for port, srv := range srvs {
+		ln, err := stack.ListenTCP(&net.TCPAddr{Port: port})
+		if err != nil {
+			t.close()
+			return nil, fmt.Errorf("listen in tunnel: %w", err)
 		}
-	}()
+		serve := srv.Serve
+		if srv.TLSConfig != nil {
+			serve = func(ln net.Listener) error { return srv.ServeTLS(ln, "", "") }
+		}
+		go func() {
+			if err := serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Warn("wireguard: http server stopped", slog.Int("port", port), slog.Any("err", err))
+			}
+		}()
+	}
 	return t, nil
 }
 
@@ -125,7 +133,9 @@ func (t *wgTunnel) sync(want []wgPeer) error {
 }
 
 func (t *wgTunnel) close() {
-	_ = t.srv.Close()
+	for _, srv := range t.srvs {
+		_ = srv.Close()
+	}
 	t.dev.Close()
 }
 

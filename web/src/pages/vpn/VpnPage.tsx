@@ -62,9 +62,8 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 /** The address to enter as "API server" in RustDesk. */
-function ApiServer({ host, port }: { host: string; port: number }) {
+function ApiServer({ url }: { url: string }) {
   const { t } = useTranslation();
-  const url = `http://${host}:${port}`;
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm">
       <span className="text-muted-foreground">{t("vpn.apiServer")}</span>
@@ -204,7 +203,16 @@ function WireGuardCard({ s }: { s: VPNStatus }) {
 
       {wg.enabled && wg.public_key && (
         <>
-          <ApiServer host={serverAddress(wg)} port={s.http_port} />
+          <ApiServer url={s.https?.expires_at ? `https://${s.https.host}` : `http://${serverAddress(wg)}:${s.http_port}`} />
+          {s.https &&
+            (s.https.error ? (
+              <Notice>
+                <p>{t("vpn.https.failed", { host: s.https.host })}</p>
+                <p className="text-xs text-muted-foreground">{s.https.error}</p>
+              </Notice>
+            ) : (
+              !s.https.expires_at && <p className="text-sm text-muted-foreground">{t("vpn.https.waiting", { host: s.https.host })}</p>
+            ))}
           <Devices s={s} />
         </>
       )}
@@ -480,7 +488,7 @@ function TailscaleCard({ s }: { s: VPNStatus }) {
 
       {ts.running &&
         (connected && host ? (
-          <ApiServer host={host} port={s.http_port} />
+          <ApiServer url={`http://${host}:${s.http_port}`} />
         ) : ts.login_url ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{t("vpn.tailscale.loginHint")}</p>

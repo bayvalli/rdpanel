@@ -15,6 +15,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 
+	"github.com/bropines/rdpanel/internal/acmedns"
 	"github.com/bropines/rdpanel/internal/adminapi"
 	"github.com/bropines/rdpanel/internal/auth"
 	"github.com/bropines/rdpanel/internal/buildinfo"
@@ -92,6 +93,8 @@ type App struct {
 	LDAP *ldap.Service
 	// VPN serves the panel inside WireGuard and Tailscale networks (internal/vpn).
 	VPN *vpn.Service
+	// Certs keeps the certificate for HTTPS inside WireGuard (nil: off).
+	Certs *acmedns.Manager
 	// Webhook dispatches alerts for critical events (internal/webhook).
 	Webhook *webhook.Service
 	// Telegram sends approval requests and alerts to a chat (internal/telegram).
@@ -152,6 +155,15 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	a.Mail = mailauth.New(mailauth.Options{Store: a.Store, AEAD: a.AEAD, Config: cfg, Log: log.With("component", "mail")})
 	a.LDAP = ldap.NewService(a.Store, a.AEAD, log.With("component", "ldap"))
 	a.VPN = vpn.New(a.Store, a.AEAD, cfg, log.With("component", "vpn"))
+	if cfg.ACME.Host != "" {
+		a.Certs = acmedns.New(acmedns.Config{Host: cfg.ACME.Host, DNSListen: cfg.ACME.DNSListen,
+			Directory: cfg.ACME.Directory, Store: a.Store, AEAD: a.AEAD, Log: log.With("component", "https"),
+			Needed: func(ctx context.Context) bool {
+				wg, err := a.VPN.WireGuard(ctx)
+				return err == nil && wg.Enabled
+			}})
+		a.VPN.Certs = a.Certs
+	}
 	a.Registry = prometheus.NewRegistry()
 	a.Registry.MustRegister(
 		collectors.NewGoCollector(),

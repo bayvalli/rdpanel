@@ -29,9 +29,16 @@ type vpnPeerDTO struct {
 // vpnStatusDTO is components.schemas.VPNStatus.
 type vpnStatusDTO struct {
 	HTTPPort  int             `json:"http_port"`
+	HTTPS     *vpnHTTPSDTO    `json:"https"`
 	Via       *string         `json:"via"`
 	WireGuard vpnWireGuardDTO `json:"wireguard"`
 	Tailscale vpnTailscaleDTO `json:"tailscale"`
+}
+
+type vpnHTTPSDTO struct {
+	Host      string     `json:"host"`
+	ExpiresAt *time.Time `json:"expires_at"`
+	Error     *string    `json:"error"`
 }
 
 type vpnWireGuardDTO struct {
@@ -79,6 +86,12 @@ func (a *resources) writeVPNStatus(w http.ResponseWriter, r *http.Request, code 
 			ListenPort: wg.ListenPort, Address: wg.Address, PublicKey: orNil(wg.PublicKey), Peers: []vpnPeerDTO{}},
 		Tailscale: vpnTailscaleDTO{Enabled: ts.Enabled, Running: ts.Running, Error: orNil(ts.Error), Hostname: ts.Hostname,
 			State: orNil(ts.State), DNSName: orNil(ts.DNSName), IPs: ts.IPs},
+	}
+	if h := st.HTTPS; h != nil {
+		out.HTTPS = &vpnHTTPSDTO{Host: h.Host, Error: orNil(h.Error)}
+		if !h.ExpiresAt.IsZero() {
+			out.HTTPS.ExpiresAt = new(h.ExpiresAt.UTC())
+		}
 	}
 	// Whoever opens the link owns the node: people in the panel only, not the
 	// holders of (possibly read-only) API tokens.

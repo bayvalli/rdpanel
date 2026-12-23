@@ -2646,6 +2646,10 @@
       "name": "Adjon meg egy legfeljebb 64 karakteres nevet. Ha a név megfelelő, a VPN-ben nincs több szabad cím.",
       "public_key": "Ez nem WireGuard nyilvános kulcs, vagy már egy másik eszköz használja.",
       "hostname": "Csak betűket, számjegyeket és kötőjelet használjon, legfeljebb 63 karaktert."
+    },
+    "https": {
+      "failed": "Nem sikerült tanúsítványt szerezni ehhez: {{host}}. A panel tovább próbálkozik.",
+      "waiting": "Tanúsítvány igénylése ehhez: {{host}}…"
     }
   }
 }

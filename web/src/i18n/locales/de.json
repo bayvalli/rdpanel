@@ -2646,6 +2646,10 @@
       "name": "Geben Sie einen Namen mit bis zu 64 Zeichen ein. Ist der Name in Ordnung, hat das VPN keine freie Adresse mehr.",
       "public_key": "Das ist kein öffentlicher WireGuard-Schlüssel oder ein anderes Gerät verwendet ihn bereits.",
       "hostname": "Verwenden Sie nur Buchstaben, Ziffern und Bindestriche, höchstens 63 Zeichen."
+    },
+    "https": {
+      "failed": "Für {{host}} konnte kein Zertifikat ausgestellt werden. Das Panel versucht es weiter.",
+      "waiting": "Zertifikat für {{host}} wird angefordert…"
     }
   }
 }

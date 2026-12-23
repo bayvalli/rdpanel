@@ -87,7 +87,27 @@ type Config struct {
 	ShareLinks ShareLinksConfig `yaml:"share_links"`
 	// Clients configures how the RustDesk client API treats devices.
 	Clients ClientsConfig `yaml:"clients"`
+	// ACME configures HTTPS inside the embedded WireGuard network.
+	ACME ACMEConfig `yaml:"acme"`
 }
+
+// DefaultACMEDirectory is Let's Encrypt.
+const DefaultACMEDirectory = "https://acme-v02.api.letsencrypt.org/directory"
+
+// ACMEConfig gets a certificate for a panel that only the VPN can reach:
+// _acme-challenge.<host> is delegated to this server with an NS record.
+type ACMEConfig struct {
+	// Host is the panel's name inside the VPN; empty: no HTTPS. Setting it
+	// accepts the certificate authority's terms of service.
+	Host string `yaml:"host"`
+	// DNSListen is where the challenge is answered (UDP and TCP). Port 53 of
+	// the public address has to lead here.
+	DNSListen string `yaml:"dns_listen"`
+	// Directory is the ACME directory URL.
+	Directory string `yaml:"directory"`
+}
+
+var acmeHostRe = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$`)
 
 // ShareLinksConfig controls public server share links: pages at
 // <public_url>/s/<token> where anyone with the link gets the client set up
@@ -630,6 +650,9 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_CLIENT_DOWNLOADS_VERSION", str(&c.ClientDownloads.Version)},
 		{"RDPANEL_SHARE_LINKS_ENABLED", boolean(&c.ShareLinks.Enabled)},
 		{"RDPANEL_CLIENTS_SYSINFO_PRESETS", boolean(&c.Clients.SysinfoPresets)},
+		{"RDPANEL_ACME_HOST", str(&c.ACME.Host)},
+		{"RDPANEL_ACME_DNS_LISTEN", str(&c.ACME.DNSListen)},
+		{"RDPANEL_ACME_DIRECTORY", str(&c.ACME.Directory)},
 		{"RDPANEL_FEDERATION_ENABLED", boolean(&c.Federation.Enabled)},
 		{"RDPANEL_FEDERATION_TOKEN", sec(&c.Federation.Token)},
 	}
@@ -712,6 +735,13 @@ func (c *Config) fillDerived() {
 	if c.AdminURL == "" {
 		c.AdminURL = c.PublicURL
 	}
+	c.ACME.Host = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(c.ACME.Host), "."))
+	if c.ACME.DNSListen == "" {
+		c.ACME.DNSListen = ":5353"
+	}
+	if c.ACME.Directory == "" {
+		c.ACME.Directory = DefaultACMEDirectory
+	}
 	c.HTTP.RealIPHeader = http.CanonicalHeaderKey(c.HTTP.RealIPHeader)
 	c.Log.Level = strings.ToLower(c.Log.Level)
 	c.Log.Format = strings.ToLower(c.Log.Format)
@@ -755,6 +785,20 @@ func (c *Config) Validate() error {
 			add("%s %q: missing host", name, v)
 		case u.RawQuery != "" || u.Fragment != "" || u.User != nil:
 			add("%s %q: must not contain userinfo, query or fragment", name, v)
+		}
+	}
+	if c.ACME.Host != "" {
+		if !acmeHostRe.MatchString(c.ACME.Host) {
+			add("acme.host %q: must be a public host name", c.ACME.Host)
+		}
+		if _, port, err := net.SplitHostPort(c.Listen); err == nil && (port == "80" || port == "443") {
+			add("listen %q: ports 80 and 443 are used for HTTPS inside the VPN when acme.host is set", c.Listen)
+		}
+		if _, _, err := net.SplitHostPort(c.ACME.DNSListen); err != nil {
+			add("acme.dns_listen %q: %v", c.ACME.DNSListen, err)
+		}
+		if u, err := url.Parse(c.ACME.Directory); err != nil || u.Scheme != "https" || u.Host == "" {
+			add("acme.directory: must be an https URL")
 		}
 	}
 	checkURL("public_url", c.PublicURL)

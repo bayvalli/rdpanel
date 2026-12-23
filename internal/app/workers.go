@@ -65,6 +65,9 @@ func (a *App) startWorkers(ctx context.Context, wg *sync.WaitGroup) {
 	if a.Telegram != nil {
 		run("telegram", a.Telegram.Run)
 	}
+	if a.Certs != nil {
+		run("https-certificate", a.Certs.Run)
+	}
 	if a.LDAP != nil {
 		run("ldap-sync", a.LDAP.Run)
 	}

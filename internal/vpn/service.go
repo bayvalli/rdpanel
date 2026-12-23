@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bropines/rdpanel/internal/acmedns"
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/crypto"
 	"github.com/bropines/rdpanel/internal/store"
@@ -106,6 +107,9 @@ type Service struct {
 	cfg  *config.Config
 	log  *slog.Logger
 	wake chan struct{}
+	// Certs adds HTTPS on port 443 of the WireGuard address (nil: none). Set
+	// before Run.
+	Certs *acmedns.Manager
 
 	mu        sync.Mutex
 	newServer func(Via) *http.Server // nil until Run: nothing is started
@@ -211,7 +215,16 @@ func (s *Service) applyWireGuard(ctx context.Context) error {
 		return nil
 	}
 	s.stopWireGuard()
-	s.wg, err = startWireGuard(spec, peers, s.httpPort(), s.newServer(ViaWireGuard), s.log)
+	servers := map[int]*http.Server{s.httpPort(): s.newServer(ViaWireGuard)}
+	if s.Certs != nil {
+		secure := s.newServer(ViaWireGuard)
+		secure.TLSConfig = s.Certs.TLSConfig()
+		servers[443] = secure
+		plain := s.newServer(ViaWireGuard)
+		plain.Handler = s.toHTTPS()
+		servers[80] = plain
+	}
+	s.wg, err = startWireGuard(spec, peers, servers, s.log)
 	if err != nil {
 		s.wg = nil
 		return err
@@ -219,6 +232,23 @@ func (s *Service) applyWireGuard(ctx context.Context) error {
 	s.log.Info("vpn: wireguard started", slog.Int("udp_port", spec.port), slog.String("address", spec.address.String()),
 		slog.Int("devices", len(peers)))
 	return nil
+}
+
+// toHTTPS sends browsers on port 80 to the HTTPS address, or to the plain HTTP
+// port while there is no certificate.
+func (s *Service) toHTTPS() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Opaque != "" {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		st := s.Certs.Status()
+		target := "https://" + st.Host
+		if st.ExpiresAt.IsZero() {
+			target = "http://" + net.JoinHostPort(st.Host, strconv.Itoa(s.httpPort()))
+		}
+		http.Redirect(w, r, target+r.URL.RequestURI(), http.StatusTemporaryRedirect)
+	})
 }
 
 func parsePeers(rows []*store.VPNPeer) ([]wgPeer, error) {
@@ -650,7 +680,9 @@ type PeerStatus struct {
 
 // Status is the state shown in the panel.
 type Status struct {
-	HTTPPort  int
+	HTTPPort int
+	// HTTPS is nil when it is not configured.
+	HTTPS     *acmedns.Status
 	WireGuard struct {
 		WireGuardSettings
 		Running   bool
@@ -672,6 +704,9 @@ type Status struct {
 // Status reads the settings and the live state.
 func (s *Service) Status(ctx context.Context) (*Status, error) {
 	out := &Status{HTTPPort: s.httpPort()}
+	if s.Certs != nil {
+		out.HTTPS = new(s.Certs.Status())
+	}
 	var err error
 	if out.WireGuard.WireGuardSettings, err = s.WireGuard(ctx); err != nil {
 		return nil, err

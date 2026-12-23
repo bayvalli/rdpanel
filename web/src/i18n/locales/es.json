@@ -2686,6 +2686,10 @@
       "name": "Introduzca un nombre de hasta 64 caracteres. Si el nombre es correcto, no quedan direcciones libres en la VPN.",
       "public_key": "No es una clave pública de WireGuard o ya la usa otro dispositivo.",
       "hostname": "Use solo letras, dígitos y guiones, hasta 63 caracteres."
+    },
+    "https": {
+      "failed": "No se pudo obtener un certificado para {{host}}. El panel seguirá intentándolo.",
+      "waiting": "Obteniendo un certificado para {{host}}…"
     }
   }
 }

@@ -5359,12 +5359,24 @@ components:
         to: { type: string }
     VPNStatus:
       type: object
-      required: [http_port, via, wireguard, tailscale]
+      required: [http_port, https, via, wireguard, tailscale]
       properties:
         http_port: { type: integer, description: Port of the panel and the client API inside the VPN. }
+        https:
+          description: HTTPS inside WireGuard (`RDPANEL_ACME_HOST`); null when not configured.
+          oneOf:
+            - $ref: "#/components/schemas/VPNHTTPS"
+            - type: "null"
         via: { type: [string, "null"], enum: [wireguard, tailscale, null], description: The VPN this request came in through. }
         wireguard: { $ref: "#/components/schemas/VPNWireGuard" }
         tailscale: { $ref: "#/components/schemas/VPNTailscale" }
+    VPNHTTPS:
+      type: object
+      required: [host, expires_at, error]
+      properties:
+        host: { type: string }
+        expires_at: { type: [string, "null"], format: date-time, description: Null while there is no certificate. }
+        error: { type: [string, "null"], description: Why the last attempt to get a certificate failed. }
     VPNWireGuard:
       type: object
       required: [enabled, running, error, diagnosis, endpoint, client_endpoint, listen_port, address, public_key, peers]

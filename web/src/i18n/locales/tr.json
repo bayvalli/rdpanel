@@ -2646,6 +2646,10 @@
       "name": "En fazla 64 karakterlik bir ad girin. Ad uygunsa VPN'de boş adres kalmamıştır.",
       "public_key": "Bu bir WireGuard açık anahtarı değil veya başka bir cihaz tarafından kullanılıyor.",
       "hostname": "Yalnızca harf, rakam ve tire kullanın, en fazla 63 karakter."
+    },
+    "https": {
+      "failed": "{{host}} için sertifika alınamadı. Panel denemeyi sürdürüyor.",
+      "waiting": "{{host}} için sertifika alınıyor…"
     }
   }
 }

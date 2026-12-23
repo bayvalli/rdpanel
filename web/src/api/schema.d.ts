@@ -3870,6 +3870,8 @@ export interface components {
         VPNStatus: {
             /** @description Port of the panel and the client API inside the VPN. */
             http_port: number;
+            /** @description HTTPS inside WireGuard (`RDPANEL_ACME_HOST`); null when not configured. */
+            https: components["schemas"]["VPNHTTPS"] | null;
             /**
              * @description The VPN this request came in through.
              * @enum {string|null}
@@ -3877,6 +3879,16 @@ export interface components {
             via: "wireguard" | "tailscale" | null;
             wireguard: components["schemas"]["VPNWireGuard"];
             tailscale: components["schemas"]["VPNTailscale"];
+        };
+        VPNHTTPS: {
+            host: string;
+            /**
+             * Format: date-time
+             * @description Null while there is no certificate.
+             */
+            expires_at: string | null;
+            /** @description Why the last attempt to get a certificate failed. */
+            error: string | null;
         };
         VPNWireGuard: {
             enabled: boolean;
