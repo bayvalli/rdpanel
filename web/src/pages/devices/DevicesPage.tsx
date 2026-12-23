@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { saveBlob } from "@/api/client";
 import { deviceKeys, devicesApi, type Device, type DeviceListQuery } from "@/api/devices";
-import { ConfirmDialog, CopyButton, EmptyState, Mono, OnlineDot, PageHeader, RefreshControl, RelativeTime, useAutoRefresh, useToastError } from "@/components";
+import { copyText, ConfirmDialog, CopyButton, EmptyState, Mono, OnlineDot, PageHeader, RefreshControl, RelativeTime, useAutoRefresh, useToastError } from "@/components";
 import { DataTable, FilterSelect, SearchInput, type ColumnMeta } from "@/components/data-table";
 import { AsyncCombobox } from "@/components/pickers";
 import { groupsApi, lookupApi } from "@/api/users";
@@ -84,7 +84,7 @@ function DevicesView({ my }: { my: boolean }) {
     return selectedIds.map((id) => byId.get(id) ?? String(id)).join(",");
   }, [list.data?.items, selectedIds]);
   const copyRdcli = (cmd: string) => {
-    void navigator.clipboard.writeText(cmd).then(() => toast.success(t("devices.rdcliCopied")));
+    void copyText(cmd).then((ok) => (ok ? toast.success(t("devices.rdcliCopied")) : toast.error(t("common.copyFailed"))));
   };
 
   const bulkAction = useMutation({

@@ -175,21 +175,50 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    return false;
+    // Browsers offer navigator.clipboard on HTTPS only; the panel is also used
+    // over plain HTTP inside a VPN.
+    return copySelection(text);
   }
 }
 
-export function CopyButton({ value, label, className }: { value: string; label?: string; className?: string }) {
+/** Copies through a temporary selection, which works without HTTPS. */
+function copySelection(text: string): boolean {
+  const focused = document.activeElement;
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.readOnly = true;
+  area.setAttribute("aria-hidden", "true");
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  // Inside an open dialog: its focus trap takes the focus from anything outside.
+  (focused?.closest("[role=dialog],[role=alertdialog]") ?? document.body).appendChild(area);
+  try {
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(0, text.length);
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
+}
+
+/** An icon button, or a labelled one with `children`. */
+export function CopyButton({ value, label, className, children }: { value: string; label?: string; className?: string; children?: ReactNode }) {
   const { t } = useTranslation();
   const [done, setDone] = useState(false);
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="icon"
-      className={cn("h-7 w-7 text-muted-foreground hover:text-foreground", className)}
-      aria-label={label ?? t("common.copy")}
-      title={label ?? t("common.copy")}
+      {...(children
+        ? { variant: "outline" as const, className }
+        : {
+            variant: "ghost" as const,
+            size: "icon" as const,
+            className: cn("h-7 w-7 text-muted-foreground hover:text-foreground", className),
+            "aria-label": label ?? t("common.copy"),
+            title: label ?? t("common.copy"),
+          })}
       onClick={async (e) => {
         e.stopPropagation();
         const ok = await copyText(value);
@@ -202,6 +231,7 @@ export function CopyButton({ value, label, className }: { value: string; label?:
       }}
     >
       {done ? <Check className="text-emerald-600" /> : <Copy />}
+      {children && (done ? t("common.copied") : children)}
     </Button>
   );
 }

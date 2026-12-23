@@ -346,7 +346,7 @@ function AddDeviceDialog({ s, onClose }: { s: VPNStatus; onClose: () => void }) 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="sm:max-w-[460px]"
+        className={config === null ? "sm:max-w-[460px]" : "sm:max-w-2xl"}
         closeLabel={t("common.close")}
         // The configuration is shown only once: a stray click must not lose it.
         onInteractOutside={(e) => config && e.preventDefault()}
@@ -411,14 +411,16 @@ function AddDeviceDialog({ s, onClose }: { s: VPNStatus; onClose: () => void }) 
               <DialogTitle>{t("vpn.ready.title", { name: name.trim() })}</DialogTitle>
               <DialogDescription>{ownKey ? t("vpn.ready.ownKeyHint") : t("vpn.ready.hint")}</DialogDescription>
             </DialogHeader>
-            {!ownKey && (
-              <div className="flex justify-center">
-                <QrCanvas value={config} size={224} label={t("vpn.ready.qr")} />
-              </div>
-            )}
-            {ownKey && <pre className="overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs">{config}</pre>}
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
+              {!ownKey && (
+                <div className="shrink-0">
+                  <QrCanvas value={config} size={224} label={t("vpn.ready.qr")} />
+                </div>
+              )}
+              <pre className="w-full min-w-0 flex-1 whitespace-pre-wrap break-all rounded-md border bg-muted p-3 font-mono text-xs">{config}</pre>
+            </div>
             <DialogFooter className="items-center">
-              <CopyButton value={config} />
+              <CopyButton value={config}>{t("common.copy")}</CopyButton>
               {!ownKey && (
                 <Button variant="outline" onClick={() => saveBlob(new Blob([config], { type: "application/octet-stream" }), configFileName(name))}>
                   <Download />
