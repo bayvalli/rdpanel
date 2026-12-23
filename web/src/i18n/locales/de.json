@@ -30,7 +30,8 @@
     "closeMenu": "Navigation schließen",
     "about": "Info",
     "installClient": "Client installieren",
-    "approvals": "Freigaben"
+    "approvals": "Freigaben",
+    "vpn": "VPN"
   },
   "theme": {
     "toggle": "Design wechseln",
@@ -145,7 +146,9 @@
     "gone": "Dieser Link ist nicht mehr gültig.",
     "insufficient_scope": "Der Zugriff dieses API-Tokens erlaubt das nicht.",
     "federation_disabled": "Die Föderation ist ausgeschaltet.",
-    "password_reset_unavailable": "Das Zurücksetzen des Passworts per E-Mail ist nicht verfügbar."
+    "password_reset_unavailable": "Das Zurücksetzen des Passworts per E-Mail ist nicht verfügbar.",
+    "vpn_self_lockout": "Sie sind über dieses VPN verbunden. Nehmen Sie die Änderung über eine andere Verbindung vor.",
+    "vpn_logout_incomplete": "Tailscale ist ausgeschaltet, war aber nicht erreichbar. Entfernen Sie diesen Server in der Tailscale-Verwaltung."
   },
   "validation": {
     "required": "Pflichtfeld",
@@ -2574,6 +2577,75 @@
       "security": "Passwort, Authenticator-App (TOTP), E-Mail-/Telegram-2FA und Passkeys.",
       "connections": "Verknüpfte OIDC-Anbieter und Telegram-Anmeldung.",
       "tokens": "Persönliche API-Tokens für Skripte, CLI und MCP-Agenten."
+    }
+  },
+  "vpn": {
+    "description": "Panel und API-Server über ein privates Netzwerk statt über das offene Internet erreichen. Fernsitzungen sind nicht betroffen.",
+    "apiServer": "API-Server für RustDesk",
+    "turnOff": "Ausschalten",
+    "status": {
+      "on": "Aktiv",
+      "off": "Aus",
+      "failed": "Läuft nicht"
+    },
+    "wireguard": {
+      "description": "Eingebaut: Auf dem Server muss nichts installiert werden. Geräte erreichen nur dieses Panel.",
+      "endpoint": "Öffentliche Adresse",
+      "endpointHint": "Hostname oder IP-Adresse dieses Servers",
+      "port": "UDP-Port",
+      "address": "Adresse im VPN",
+      "offTitle": "WireGuard ausschalten?",
+      "offHint": "Verbundene Geräte verlieren den Zugriff, bis Sie es wieder einschalten. Die Geräteliste bleibt erhalten."
+    },
+    "diagnosis": {
+      "no_packets": "Am UDP-Port {{port}} sind noch keine Pakete angekommen. Falls ein Gerät sich bereits verbinden will, öffnen Sie den Port in der Firewall des Servers und veröffentlichen Sie ihn, wenn das Panel in Docker läuft.",
+      "wrong_server_key": "Jemand versucht, sich mit dem falschen Serverschlüssel zu verbinden. Falls es Ihr Gerät ist, fügen Sie es neu hinzu oder korrigieren Sie dort PublicKey unter [Peer].",
+      "unknown_device": "Jemand mit dem richtigen Serverschlüssel versucht, sich zu verbinden, der eigene Schlüssel steht aber nicht in der Liste. Falls es Ihr Gerät ist, fügen Sie es hier hinzu."
+    },
+    "devices": {
+      "title": "Geräte",
+      "add": "Gerät hinzufügen",
+      "empty": "Noch keine Geräte",
+      "emptyHint": "Fügen Sie ein Gerät hinzu, um seine Konfiguration als QR-Code oder Datei zu erhalten.",
+      "current": "Dieses Gerät",
+      "lastSeen": "Zuletzt gesehen",
+      "never": "Nie verbunden",
+      "remove": "{{name}} entfernen",
+      "removeTitle": "{{name}} entfernen?",
+      "removeHint": "Das Gerät verliert sofort den Zugriff."
+    },
+    "add": {
+      "hint": "Der private Schlüssel des Geräts wird im Browser erzeugt und nie an den Server gesendet.",
+      "name": "Name",
+      "ownKey": "Ich habe bereits einen öffentlichen Schlüssel",
+      "publicKey": "Öffentlicher Schlüssel",
+      "publicKeyHint": "Wird in der WireGuard-App angezeigt, wenn Sie einen leeren Tunnel hinzufügen."
+    },
+    "ready": {
+      "title": "{{name}} ist bereit",
+      "hint": "Scannen Sie den Code am Telefon mit der WireGuard-App oder importieren Sie die Datei am Computer. Sie wird nur einmal angezeigt.",
+      "ownKeyHint": "Fügen Sie dies in den Tunnel der WireGuard-App ein und behalten Sie dort die Zeile PrivateKey.",
+      "qr": "WireGuard-Konfiguration als QR-Code",
+      "download": "Datei herunterladen"
+    },
+    "tailscale": {
+      "description": "Ihrem Tailscale-Netzwerk beitreten. Es muss kein Port geöffnet werden.",
+      "hostname": "Name in Tailscale",
+      "loginHint": "Fügen Sie diesen Server zum Abschluss Ihrem Tailscale-Konto hinzu.",
+      "login": "Bei Tailscale anmelden",
+      "waiting": "Verbindung wird hergestellt…",
+      "approve": "Wartet auf Freigabe in der Tailscale-Verwaltung.",
+      "logout": "Von Tailscale abmelden",
+      "logoutTitle": "Von Tailscale abmelden?",
+      "logoutHint": "Der Server verlässt Ihr Tailscale-Netzwerk. Zur erneuten Nutzung müssen Sie sich wieder anmelden."
+    },
+    "invalid": {
+      "endpoint": "Geben Sie einen Hostnamen oder eine IP-Adresse ein, optional mit Port.",
+      "listen_port": "Geben Sie einen Port von 1 bis 65535 ein.",
+      "address": "Geben Sie eine private IPv4-Adresse mit Präfix von /16 bis /30 ein, z. B. 10.66.66.1/24. Vorhandene Geräte müssen in das Netzwerk passen.",
+      "name": "Geben Sie einen Namen mit bis zu 64 Zeichen ein. Ist der Name in Ordnung, hat das VPN keine freie Adresse mehr.",
+      "public_key": "Das ist kein öffentlicher WireGuard-Schlüssel oder ein anderes Gerät verwendet ihn bereits.",
+      "hostname": "Verwenden Sie nur Buchstaben, Ziffern und Bindestriche, höchstens 63 Zeichen."
     }
   }
 }

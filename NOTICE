@@ -2,6 +2,10 @@ RD Panel (rdpanel, formerly rustdesk-panel)
 Copyright (c) 2026 bropines and contributors
 Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0, see LICENSE).
 
+This is a modified version (https://github.com/bayvalli/rdpanel), changed since
+2026-12-23: embedded WireGuard and Tailscale, Turkish translation. The original
+is https://github.com/bropines/rdpanel.
+
 Acknowledgements
 ----------------
 

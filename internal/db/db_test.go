@@ -51,6 +51,7 @@ var wantTables = []string{
 	"terminal_shells",          // 00021_terminal_shells
 	"server_share_links",       // 00022_server_share_links
 	"approvals", "agent_audit", // 00025_agents
+	"vpn_peers", // 00033_vpn_peers
 }
 
 func tables(t *testing.T, d *DB) []string {

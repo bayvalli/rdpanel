@@ -30,7 +30,8 @@
     "closeMenu": "关闭导航",
     "about": "关于",
     "installClient": "安装客户端",
-    "approvals": "审批"
+    "approvals": "审批",
+    "vpn": "VPN"
   },
   "theme": {
     "toggle": "切换主题",
@@ -144,7 +145,9 @@
     "gone": "此链接已失效。",
     "insufficient_scope": "此 API 令牌的权限不允许此操作。",
     "federation_disabled": "联邦功能已关闭。",
-    "password_reset_unavailable": "无法通过电子邮件重置密码。"
+    "password_reset_unavailable": "无法通过电子邮件重置密码。",
+    "vpn_self_lockout": "您正通过此 VPN 连接。请从其他连接进行此更改。",
+    "vpn_logout_incomplete": "Tailscale 已关闭，但无法连接到 Tailscale。请在 Tailscale 管理控制台中移除此服务器。"
   },
   "validation": {
     "required": "必填",
@@ -2534,6 +2537,75 @@
       "security": "密码、验证器 (TOTP)、邮箱/Telegram 二步验证和通行密钥。",
       "connections": "已关联的 OIDC 身份提供商与 Telegram 登录。",
       "tokens": "用于脚本、CLI 和 MCP 代理的个人 API 令牌。"
+    }
+  },
+  "vpn": {
+    "description": "通过专用网络而非公共互联网访问面板和 API 服务器。远程会话不受影响。",
+    "apiServer": "RustDesk 的 API 服务器",
+    "turnOff": "关闭",
+    "status": {
+      "on": "运行中",
+      "off": "已关闭",
+      "failed": "未运行"
+    },
+    "wireguard": {
+      "description": "内置功能，无需在服务器上安装任何软件。设备只能访问此面板。",
+      "endpoint": "公网地址",
+      "endpointHint": "此服务器的主机名或 IP 地址",
+      "port": "UDP 端口",
+      "address": "VPN 内的地址",
+      "offTitle": "关闭 WireGuard？",
+      "offHint": "已连接的设备将失去访问权限，直到您重新开启。设备列表会保留。"
+    },
+    "diagnosis": {
+      "no_packets": "UDP 端口 {{port}} 尚未收到任何数据包。如果设备已在尝试连接，请在服务器防火墙中开放该端口；如果面板在 Docker 中运行，还需发布该端口。",
+      "wrong_server_key": "有人正使用错误的服务器密钥尝试连接。如果是您的设备，请重新添加，或在设备上更正 [Peer] 下的 PublicKey。",
+      "unknown_device": "有人使用正确的服务器密钥尝试连接，但其自身密钥不在列表中。如果是您的设备，请在此处添加。"
+    },
+    "devices": {
+      "title": "设备",
+      "add": "添加设备",
+      "empty": "暂无设备",
+      "emptyHint": "添加设备以二维码或文件形式获取其配置。",
+      "current": "本设备",
+      "lastSeen": "最近在线",
+      "never": "从未连接",
+      "remove": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
+      "removeHint": "该设备将立即失去访问权限。"
+    },
+    "add": {
+      "hint": "设备的私钥在您的浏览器中生成，绝不会发送到服务器。",
+      "name": "名称",
+      "ownKey": "我已有公钥",
+      "publicKey": "公钥",
+      "publicKeyHint": "在 WireGuard 应用中添加空隧道时会显示。"
+    },
+    "ready": {
+      "title": "{{name}} 已就绪",
+      "hint": "在手机上使用 WireGuard 应用扫描二维码，或在电脑上导入文件。仅显示一次。",
+      "ownKeyHint": "将其粘贴到 WireGuard 应用的隧道中，并保留原有的 PrivateKey 行。",
+      "qr": "WireGuard 配置二维码",
+      "download": "下载文件"
+    },
+    "tailscale": {
+      "description": "加入您的 Tailscale 网络，无需开放端口。",
+      "hostname": "Tailscale 中的名称",
+      "loginHint": "将此服务器添加到您的 Tailscale 账户以完成设置。",
+      "login": "登录 Tailscale",
+      "waiting": "正在连接…",
+      "approve": "正在等待 Tailscale 管理控制台批准。",
+      "logout": "退出 Tailscale",
+      "logoutTitle": "退出 Tailscale？",
+      "logoutHint": "服务器将离开您的 Tailscale 网络。再次使用需要重新登录。"
+    },
+    "invalid": {
+      "endpoint": "请输入主机名或 IP 地址，可附带端口。",
+      "listen_port": "请输入 1 到 65535 之间的端口。",
+      "address": "请输入前缀为 /16 到 /30 的专用 IPv4 地址，例如 10.66.66.1/24。现有设备必须处于该网络内。",
+      "name": "请输入不超过 64 个字符的名称。如果名称无误，则 VPN 中已没有可用地址。",
+      "public_key": "这不是 WireGuard 公钥，或已被其他设备使用。",
+      "hostname": "只能使用字母、数字和连字符，最多 63 个字符。"
     }
   }
 }

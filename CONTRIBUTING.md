@@ -16,7 +16,7 @@ follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Setting up
 
-You need Go 1.26 or newer and Node 20.19 or newer with npm. The binary is built without CGO.
+You need Go 1.27.4 or newer and Node 20.19 or newer with npm. The binary is built without CGO.
 
 ```sh
 make web build          # web/dist, then bin/rdpanel with the UI embedded

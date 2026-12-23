@@ -23,7 +23,7 @@
 
 ARG ALPINE_VERSION=3.24
 # Newest stable Go for the build (stdlib security fixes); the code itself stays
-# go1.26-compatible (go.mod), so GOTOOLCHAIN=local never downloads anything.
+# go1.27-compatible (go.mod), so GOTOOLCHAIN=local never downloads anything.
 ARG GO_IMAGE=golang:1.27-alpine
 ARG NODE_IMAGE=node:22-alpine
 
@@ -116,7 +116,7 @@ RUN set -eu; \
 
 LABEL org.opencontainers.image.title="rdpanel" \
       org.opencontainers.image.description="RD Panel: rdpanel API server and admin panel with hbbs/hbbr, for RustDesk clients (s6-overlay). Not affiliated with RustDesk." \
-      org.opencontainers.image.source="https://github.com/bropines/rdpanel" \
+      org.opencontainers.image.source="https://github.com/bayvalli/rdpanel" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}" \
       io.github.bropines.rustdesk-server.ref="${HBB_REF}"
@@ -138,7 +138,7 @@ ENV PATH=/command:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     RDPANEL_LOGS_DIR=/run/rdpanel/logs \
     RDPANEL_HBB_REF=${HBB_REF}
 
-EXPOSE 21114 21115 21116 21116/udp 21117 21118 21119
+EXPOSE 21114 21115 21116 21116/udp 21117 21118 21119 51820/udp
 VOLUME /data
 WORKDIR /data
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 CMD ["/usr/libexec/rdpanel/healthcheck"]

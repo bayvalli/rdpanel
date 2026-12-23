@@ -29,6 +29,13 @@ Usage:
                                                   see docs/relay-agents.md)
   rdpanel user create [--admin] [--password-stdin] [--email E] [--display-name N] <username>
   rdpanel user reset-password [--password-stdin] <username>
+  rdpanel vpn setup [--endpoint HOST] [--port N] [--address 10.66.66.1/24] [--server-key-stdin]
+                                                  turn the embedded WireGuard on
+  rdpanel vpn add-device [--public-key K] [--address A] <name>
+                                                  allow a device; without a key, print its
+                                                  configuration once
+  rdpanel vpn remove-device <name|address>
+  rdpanel vpn list
   rdpanel migrate-legacy --from <rustdeskapi.db> [--dry-run] [--report <file>] [--force]
                          [--allow-version N] [--legacy-tz Z]
                                                   import a lejianwen/rustdesk-api v2.7 database
@@ -93,6 +100,8 @@ func run(ctx context.Context, args []string, env config.LookupFunc, stdio Stdio)
 			return fmt.Errorf("%w: expected `config print`", errUsage)
 		}
 		return cmdConfigPrint(env, stdio)
+	case "vpn":
+		return cmdVPN(ctx, args[1:], env, stdio)
 	case "user":
 		if len(args) < 2 {
 			return fmt.Errorf("%w: expected `user create` or `user reset-password`", errUsage)

@@ -30,7 +30,8 @@
     "closeMenu": "Close navigation",
     "about": "About",
     "installClient": "Install client",
-    "approvals": "Approvals"
+    "approvals": "Approvals",
+    "vpn": "VPN"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -145,7 +146,9 @@
     "gone": "This link is no longer valid.",
     "insufficient_scope": "The access of this API token does not allow this.",
     "federation_disabled": "Federation is turned off.",
-    "password_reset_unavailable": "Password reset by e-mail is not available."
+    "password_reset_unavailable": "Password reset by e-mail is not available.",
+    "vpn_self_lockout": "You are connected through this VPN. Make this change from another connection.",
+    "vpn_logout_incomplete": "Tailscale is off, but it could not be reached. Remove this server in the Tailscale admin console."
   },
   "validation": {
     "required": "Required",
@@ -2574,6 +2577,75 @@
       "security": "Password, authenticator app (TOTP), e-mail 2FA, Telegram 2FA, and passkeys.",
       "connections": "Linked OIDC identity providers and Telegram sign-in.",
       "tokens": "Personal API tokens for scripts, CLI tools, and MCP agents."
+    }
+  },
+  "vpn": {
+    "description": "Reach the panel and the API server through a private network instead of the open internet. Remote sessions are not affected.",
+    "apiServer": "API server for RustDesk",
+    "turnOff": "Turn off",
+    "status": {
+      "on": "Running",
+      "off": "Off",
+      "failed": "Not running"
+    },
+    "wireguard": {
+      "description": "Built in: nothing to install on the server. Devices can reach this panel and nothing else.",
+      "endpoint": "Public address",
+      "endpointHint": "Host name or IP address of this server",
+      "port": "UDP port",
+      "address": "Address in the VPN",
+      "offTitle": "Turn WireGuard off?",
+      "offHint": "Connected devices lose access until you turn it on again. The device list is kept."
+    },
+    "diagnosis": {
+      "no_packets": "No packets have arrived at UDP port {{port}} yet. If a device is already trying to connect, open the port in the server's firewall and publish it if the panel runs in Docker.",
+      "wrong_server_key": "Someone is trying to connect with the wrong server key. If it is your device, add it again, or correct PublicKey under [Peer] on it.",
+      "unknown_device": "Someone with the right server key is trying to connect, but their own key is not in the list. If it is your device, add it here."
+    },
+    "devices": {
+      "title": "Devices",
+      "add": "Add device",
+      "empty": "No devices yet",
+      "emptyHint": "Add a device to get its configuration as a QR code or a file.",
+      "current": "This device",
+      "lastSeen": "Last seen",
+      "never": "Never connected",
+      "remove": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "removeHint": "The device loses access immediately."
+    },
+    "add": {
+      "hint": "The device's private key is made in your browser and never sent to the server.",
+      "name": "Name",
+      "ownKey": "I already have a public key",
+      "publicKey": "Public key",
+      "publicKeyHint": "Shown in the WireGuard app when you add an empty tunnel."
+    },
+    "ready": {
+      "title": "{{name}} is ready",
+      "hint": "Scan the code with the WireGuard app on a phone, or import the file on a computer. It is shown only once.",
+      "ownKeyHint": "Paste this into the tunnel in the WireGuard app and keep its PrivateKey line.",
+      "qr": "WireGuard configuration as a QR code",
+      "download": "Download file"
+    },
+    "tailscale": {
+      "description": "Join your Tailscale network. No port needs to be opened.",
+      "hostname": "Name in Tailscale",
+      "loginHint": "Add this server to your Tailscale account to finish.",
+      "login": "Sign in to Tailscale",
+      "waiting": "Connecting…",
+      "approve": "Waiting for approval in the Tailscale admin console.",
+      "logout": "Sign out of Tailscale",
+      "logoutTitle": "Sign out of Tailscale?",
+      "logoutHint": "The server leaves your Tailscale network. You need to sign in again to use it."
+    },
+    "invalid": {
+      "endpoint": "Enter a host name or IP address, optionally with a port.",
+      "listen_port": "Enter a port from 1 to 65535.",
+      "address": "Enter a private IPv4 address with a prefix from /16 to /30, such as 10.66.66.1/24. Existing devices must fit in the network.",
+      "name": "Enter a name of up to 64 characters. If the name is fine, the VPN has no free address left.",
+      "public_key": "This is not a WireGuard public key, or another device already uses it.",
+      "hostname": "Use only letters, digits and hyphens, up to 63 characters."
     }
   }
 }

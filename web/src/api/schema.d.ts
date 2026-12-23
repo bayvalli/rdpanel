@@ -3478,6 +3478,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vpn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** WireGuard and Tailscale settings with their live state. */
+        get: operations["getVPN"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vpn/wireguard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the WireGuard settings; absent fields stay.
+         * @description The server key is created on first use and never returned. A change of `enabled`,
+         *     `listen_port` or `address` from a connection through WireGuard answers 409
+         *     `vpn_self_lockout`.
+         */
+        put: operations["updateVPNWireGuard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vpn/wireguard/peers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allow a device into the WireGuard network.
+         * @description Takes the device's public key; its private key must not be sent to the server.
+         */
+        post: operations["createVPNPeer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vpn/wireguard/peers/{peer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cut a device off.
+         * @description Removing the device this request comes from answers 409 `vpn_self_lockout`.
+         */
+        delete: operations["deleteVPNPeer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vpn/tailscale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn Tailscale on or off, or rename the node.
+         * @description After turning it on, poll `GET /vpn`: `login_url` appears when the node needs to be
+         *     approved in a Tailscale account. From a connection through Tailscale the change
+         *     answers 409 `vpn_self_lockout`.
+         */
+        put: operations["updateVPNTailscale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vpn/tailscale/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign the node out of the Tailscale account and turn Tailscale off. */
+        post: operations["logoutVPNTailscale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -3709,7 +3827,7 @@ export interface components {
          * @description Mail and OIDC use the ISO 639-1 codes in internal/locale/locale.go. Adding a language there, here and in both translation folders is checked by the tests.
          * @enum {string}
          */
-        Locale: "en" | "ru" | "de" | "zh" | "ar" | "es" | "hu";
+        Locale: "en" | "ru" | "de" | "zh" | "ar" | "es" | "hu" | "tr";
         EmailSettings: {
             /**
              * @description `config`: RDPANEL_SMTP_* / smtp.* (read-only here); `settings`: managed in the panel; `none`: e-mail is off.
@@ -3748,6 +3866,99 @@ export interface components {
         };
         TestEmailResult: {
             to: string;
+        };
+        VPNStatus: {
+            /** @description Port of the panel and the client API inside the VPN. */
+            http_port: number;
+            /**
+             * @description The VPN this request came in through.
+             * @enum {string|null}
+             */
+            via: "wireguard" | "tailscale" | null;
+            wireguard: components["schemas"]["VPNWireGuard"];
+            tailscale: components["schemas"]["VPNTailscale"];
+        };
+        VPNWireGuard: {
+            enabled: boolean;
+            running: boolean;
+            /** @description Why it is not running. */
+            error: string | null;
+            /**
+             * @description `no_packets`: nothing arrived at the UDP port yet (firewall, port not published);
+             *     `wrong_server_key`: a device uses another server key; `unknown_device`: a device's
+             *     own key is not in the list. Null while not running.
+             * @enum {string|null}
+             */
+            diagnosis: "ok" | "no_packets" | "wrong_server_key" | "unknown_device" | null;
+            /** @description Public host, optionally with a port. */
+            endpoint: string;
+            /** @description Endpoint with the port, for client configurations. */
+            client_endpoint: string;
+            listen_port: number;
+            /**
+             * @description The server's address with the network prefix.
+             * @example 10.66.66.1/24
+             */
+            address: string;
+            /** @description Null until WireGuard is turned on for the first time. */
+            public_key: string | null;
+            peers: components["schemas"]["VPNPeer"][];
+        };
+        VPNPeer: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            public_key: string;
+            address: string;
+            /** @description The device's public address and port. */
+            endpoint: string | null;
+            /**
+             * Format: date-time
+             * @description Null when it has not connected since the start.
+             */
+            last_handshake_at: string | null;
+            /**
+             * Format: int64
+             * @description Received from the device since the start.
+             */
+            rx_bytes: number;
+            /**
+             * Format: int64
+             * @description Sent to the device since the start.
+             */
+            tx_bytes: number;
+            /** @description This request comes from the device. */
+            current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        VPNTailscale: {
+            enabled: boolean;
+            running: boolean;
+            error: string | null;
+            hostname: string;
+            /** @description Tailscale backend state, such as `NeedsLogin`, `NeedsMachineAuth`, `Starting` or `Running`. */
+            state: string | null;
+            /** @description Open it to add the node to a Tailscale account. Always null for API tokens. */
+            login_url: string | null;
+            dns_name: string | null;
+            ips: string[];
+        };
+        VPNWireGuardInput: {
+            enabled?: boolean;
+            endpoint?: string;
+            listen_port?: number;
+            address?: string;
+        };
+        VPNPeerInput: {
+            name: string;
+            public_key: string;
+            /** @description Default: the next free address. */
+            address?: string;
+        };
+        VPNTailscaleInput: {
+            enabled?: boolean;
+            hostname?: string;
         };
         LDAPSettings: {
             enabled: boolean;
@@ -13077,6 +13288,188 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getVPN: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings and state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VPNStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The VPN service is not available (`service_unavailable`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateVPNWireGuard: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VPNWireGuardInput"];
+            };
+        };
+        responses: {
+            /** @description State after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VPNStatus"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createVPNPeer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VPNPeerInput"];
+            };
+        };
+        responses: {
+            /** @description The device with its address. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VPNPeer"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteVPNPeer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                peer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateVPNTailscale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VPNTailscaleInput"];
+            };
+        };
+        responses: {
+            /** @description State after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VPNStatus"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    logoutVPNTailscale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description State after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VPNStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            /** @description Off, but Tailscale could not be told (`vpn_logout_incomplete`): remove the machine in its admin console. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     streamEvents: {

@@ -30,7 +30,8 @@
     "closeMenu": "Cerrar navegación",
     "about": "Acerca de",
     "installClient": "Instalar cliente",
-    "approvals": "Aprobaciones"
+    "approvals": "Aprobaciones",
+    "vpn": "VPN"
   },
   "theme": {
     "toggle": "Cambiar tema",
@@ -146,7 +147,9 @@
     "gone": "Este enlace ya no es válido.",
     "insufficient_scope": "El acceso de este token de API no lo permite.",
     "federation_disabled": "La federación está desactivada.",
-    "password_reset_unavailable": "El restablecimiento de contraseña por correo no está disponible."
+    "password_reset_unavailable": "El restablecimiento de contraseña por correo no está disponible.",
+    "vpn_self_lockout": "Está conectado a través de esta VPN. Haga este cambio desde otra conexión.",
+    "vpn_logout_incomplete": "Tailscale está desactivado, pero no se pudo contactar con él. Quite este servidor en la consola de administración de Tailscale."
   },
   "validation": {
     "required": "Obligatorio",
@@ -2614,6 +2617,75 @@
       "security": "Contraseña, app TOTP, 2FA por correo o Telegram y passkeys.",
       "connections": "Proveedores OIDC vinculados e inicio de sesión con Telegram.",
       "tokens": "Tokens personales de API para scripts, CLI y agentes MCP."
+    }
+  },
+  "vpn": {
+    "description": "Acceda al panel y al servidor API por una red privada en lugar de Internet abierto. Las sesiones remotas no se ven afectadas.",
+    "apiServer": "Servidor API para RustDesk",
+    "turnOff": "Desactivar",
+    "status": {
+      "on": "Activo",
+      "off": "Desactivado",
+      "failed": "No funciona"
+    },
+    "wireguard": {
+      "description": "Integrado: no hay que instalar nada en el servidor. Los dispositivos solo pueden acceder a este panel.",
+      "endpoint": "Dirección pública",
+      "endpointHint": "Nombre de host o dirección IP de este servidor",
+      "port": "Puerto UDP",
+      "address": "Dirección en la VPN",
+      "offTitle": "¿Desactivar WireGuard?",
+      "offHint": "Los dispositivos conectados pierden el acceso hasta que lo active de nuevo. La lista de dispositivos se conserva."
+    },
+    "diagnosis": {
+      "no_packets": "Aún no ha llegado ningún paquete al puerto UDP {{port}}. Si un dispositivo ya intenta conectarse, abra el puerto en el cortafuegos del servidor y publíquelo si el panel se ejecuta en Docker.",
+      "wrong_server_key": "Alguien intenta conectarse con una clave de servidor incorrecta. Si es su dispositivo, vuelva a añadirlo o corrija en él PublicKey en [Peer].",
+      "unknown_device": "Alguien con la clave de servidor correcta intenta conectarse, pero su propia clave no está en la lista. Si es su dispositivo, añádalo aquí."
+    },
+    "devices": {
+      "title": "Dispositivos",
+      "add": "Añadir dispositivo",
+      "empty": "Aún no hay dispositivos",
+      "emptyHint": "Añada un dispositivo para obtener su configuración como código QR o archivo.",
+      "current": "Este dispositivo",
+      "lastSeen": "Última conexión",
+      "never": "Nunca conectado",
+      "remove": "Quitar {{name}}",
+      "removeTitle": "¿Quitar {{name}}?",
+      "removeHint": "El dispositivo pierde el acceso de inmediato."
+    },
+    "add": {
+      "hint": "La clave privada del dispositivo se crea en su navegador y nunca se envía al servidor.",
+      "name": "Nombre",
+      "ownKey": "Ya tengo una clave pública",
+      "publicKey": "Clave pública",
+      "publicKeyHint": "Aparece en la aplicación WireGuard al añadir un túnel vacío."
+    },
+    "ready": {
+      "title": "{{name}} está listo",
+      "hint": "Escanee el código con la aplicación WireGuard en un teléfono o importe el archivo en un ordenador. Solo se muestra una vez.",
+      "ownKeyHint": "Péguelo en el túnel de la aplicación WireGuard y conserve su línea PrivateKey.",
+      "qr": "Configuración de WireGuard como código QR",
+      "download": "Descargar archivo"
+    },
+    "tailscale": {
+      "description": "Únase a su red Tailscale. No hace falta abrir ningún puerto.",
+      "hostname": "Nombre en Tailscale",
+      "loginHint": "Añada este servidor a su cuenta de Tailscale para terminar.",
+      "login": "Iniciar sesión en Tailscale",
+      "waiting": "Conectando…",
+      "approve": "Esperando aprobación en la consola de administración de Tailscale.",
+      "logout": "Cerrar sesión en Tailscale",
+      "logoutTitle": "¿Cerrar sesión en Tailscale?",
+      "logoutHint": "El servidor abandona su red Tailscale. Tendrá que iniciar sesión de nuevo para usarla."
+    },
+    "invalid": {
+      "endpoint": "Introduzca un nombre de host o una dirección IP, opcionalmente con un puerto.",
+      "listen_port": "Introduzca un puerto entre 1 y 65535.",
+      "address": "Introduzca una dirección IPv4 privada con un prefijo de /16 a /30, por ejemplo 10.66.66.1/24. Los dispositivos existentes deben caber en la red.",
+      "name": "Introduzca un nombre de hasta 64 caracteres. Si el nombre es correcto, no quedan direcciones libres en la VPN.",
+      "public_key": "No es una clave pública de WireGuard o ya la usa otro dispositivo.",
+      "hostname": "Use solo letras, dígitos y guiones, hasta 63 caracteres."
     }
   }
 }

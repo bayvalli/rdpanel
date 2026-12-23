@@ -28,6 +28,7 @@ import (
 	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/updatecheck"
+	"github.com/bropines/rdpanel/internal/vpn"
 	"github.com/bropines/rdpanel/internal/websessions"
 )
 
@@ -56,6 +57,8 @@ type Deps struct {
 
 	// LDAP manages directory synchronization and corporate authentication (nil: disabled).
 	LDAP *ldap.Service
+	// VPN runs the embedded WireGuard and Tailscale networks (nil: /vpn/* answer 503).
+	VPN *vpn.Service
 	// WebSessions issues web client session ids bound to panel users (nil: none).
 	WebSessions *websessions.Registry
 	// OIDC runs provider flows (nil disables OIDC login/linking).

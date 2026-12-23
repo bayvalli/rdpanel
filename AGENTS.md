@@ -18,6 +18,7 @@ Product spec: [`SPEC.md`](SPEC.md). User-facing docs: [`README.md`](README.md),
 | `internal/auth`, `internal/crypto` | passwords (argon2id), tokens, TOTP, AEAD secrets |
 | `internal/store`, `internal/db` | SQLite (modernc, WAL) access; goose migrations `internal/db/migrations/000NN_*.sql` |
 | `internal/hbbs` | hbbs/hbbr loopback admin channel (`control`), presence poller, reconciler, relay stats, wire format |
+| `internal/vpn` | embedded WireGuard (wireguard-go on netstack) and Tailscale (tsnet); the database is the desired state, `Service.Run` reconciles |
 | `internal/legacy` | importer for lejianwen/rustdesk-api v2.7 (`rdpanel migrate-legacy`) |
 | `internal/metrics`, `internal/httpx` | Prometheus metrics, HTTP middleware |
 | `web/` | React + TS + Vite, shadcn/ui, TanStack Query/Router, i18n (one file per language in `web/src/i18n/locales/`), MSW mocks, Playwright |
@@ -28,7 +29,7 @@ Product spec: [`SPEC.md`](SPEC.md). User-facing docs: [`README.md`](README.md),
 
 ## Toolchain
 
-- Go 1.26 (CI also runs Go stable), Node 20.19+ with npm. The maintainer's Go, Docker,
+- Go 1.27.4+ (CI also runs Go stable), Node 20.19+ with npm. The maintainer's Go, Docker,
   gcc and Helm live in **WSL (Debian)**, not on Windows — run Go/make/docker there and
   never install toolchains on the Windows host.
 - No CGO: the binary is built with `CGO_ENABLED=0`.

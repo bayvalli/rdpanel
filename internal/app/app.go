@@ -36,6 +36,7 @@ import (
 	"github.com/bropines/rdpanel/internal/store"
 	"github.com/bropines/rdpanel/internal/telegram"
 	"github.com/bropines/rdpanel/internal/updatecheck"
+	"github.com/bropines/rdpanel/internal/vpn"
 	"github.com/bropines/rdpanel/internal/web"
 	"github.com/bropines/rdpanel/internal/webhook"
 	"github.com/bropines/rdpanel/internal/websessions"
@@ -89,6 +90,8 @@ type App struct {
 	Mail *mailauth.Service
 	// LDAP manages directory synchronization and corporate authentication (internal/ldap).
 	LDAP *ldap.Service
+	// VPN serves the panel inside WireGuard and Tailscale networks (internal/vpn).
+	VPN *vpn.Service
 	// Webhook dispatches alerts for critical events (internal/webhook).
 	Webhook *webhook.Service
 	// Telegram sends approval requests and alerts to a chat (internal/telegram).
@@ -148,6 +151,7 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, opts ...Opti
 	a.TOTP = adminapi.NewTOTPService(a.Store, a.AEAD)
 	a.Mail = mailauth.New(mailauth.Options{Store: a.Store, AEAD: a.AEAD, Config: cfg, Log: log.With("component", "mail")})
 	a.LDAP = ldap.NewService(a.Store, a.AEAD, log.With("component", "ldap"))
+	a.VPN = vpn.New(a.Store, a.AEAD, cfg, log.With("component", "vpn"))
 	a.Registry = prometheus.NewRegistry()
 	a.Registry.MustRegister(
 		collectors.NewGoCollector(),

@@ -104,6 +104,7 @@ const approvalsRoute = createRoute({ getParentRoute: admin, path: "/approvals", 
 const auditRoute = createRoute({ getParentRoute: admin, path: "/audit", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/AuditPage"), "AuditPage") });
 const idpRoute = createRoute({ getParentRoute: admin, path: "/identity-providers", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/IdentityProvidersPage"), "IdentityProvidersPage") });
 const serverRoute = createRoute({ getParentRoute: admin, path: "/server", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/server/ServerPage"), "ServerPage") });
+const vpnRoute = createRoute({ getParentRoute: admin, path: "/vpn", component: lazyRouteComponent(() => import("@/pages/vpn/VpnPage"), "VpnPage") });
 const settingsRoute = createRoute({ getParentRoute: admin, path: "/settings", validateSearch: S, component: lazyRouteComponent(() => import("@/pages/SettingsPage"), "SettingsPage") });
 
 const connectRoute = createRoute({
@@ -131,7 +132,7 @@ const routeTree = rootRoute.addChildren([
     installRoute,
     aboutRoute,
     forbiddenRoute,
-    adminRoute.addChildren([devicesRoute, usersRoute, groupsRoute, booksRoute, aclRoute, approvalsRoute, auditRoute, idpRoute, serverRoute, settingsRoute]),
+    adminRoute.addChildren([devicesRoute, usersRoute, groupsRoute, booksRoute, aclRoute, approvalsRoute, auditRoute, idpRoute, serverRoute, vpnRoute, settingsRoute]),
   ]),
 ]);
 

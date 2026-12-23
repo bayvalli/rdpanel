@@ -24,6 +24,8 @@ import "strconv"
 //	settings["webhook"].secret_enc          "settings.webhook_secret:0"
 //	settings["telegram"].token_enc          "settings.telegram_bot_token:0"
 //	settings["federation.peer.<id>.token"].token_enc "settings.federation_peer_token:<peer id>"
+//	settings["vpn.wireguard"].private_key_enc "settings.wireguard_key:0"
+//	settings["vpn.tailscale.state"].state_enc "settings.tailscale_state:0"
 //
 // Because the AD contains the row id, a row must be inserted first (to learn
 // its id) and the ciphertext written afterwards, or the id must be known in
@@ -106,6 +108,20 @@ const ScopeLDAPBindPassword = "settings.ldap_bind_password"
 
 // LDAPBindPasswordAD is the AD of the stored LDAP bind password.
 func LDAPBindPasswordAD() string { return AD(ScopeLDAPBindPassword, 0) }
+
+// ScopeWireGuardKey seals the server's WireGuard private key stored in the
+// panel settings (settings key "vpn.wireguard"; a single value, id 0).
+const ScopeWireGuardKey = "settings.wireguard_key"
+
+// WireGuardKeyAD is the AD of the stored WireGuard server key.
+func WireGuardKeyAD() string { return AD(ScopeWireGuardKey, 0) }
+
+// ScopeTailscaleState seals the state of the embedded Tailscale node, which
+// contains its private key (settings key "vpn.tailscale.state"; id 0).
+const ScopeTailscaleState = "settings.tailscale_state"
+
+// TailscaleStateAD is the AD of the stored Tailscale node state.
+func TailscaleStateAD() string { return AD(ScopeTailscaleState, 0) }
 
 // ScopeFederationPeerToken seals the token this panel presents to a
 // federation peer, stored in the panel settings (key

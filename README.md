@@ -49,7 +49,7 @@ A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in repl
     public share links (`/s/<token>`) that give anyone the same without an account, down to
     one-command installs (`irm … | iex`, `curl … | sh`) ([share links](docs/share-links.md));
   - audit logs, identity providers, hbbs/hbbr control;
-  - English, Russian, German, Spanish, Hungarian and Simplified Chinese, light and dark themes (RustDesk colours or neutral black, custom
+  - English, Russian, German, Spanish, Hungarian, Turkish and Simplified Chinese, light and dark themes (RustDesk colours or neutral black, custom
     accent and backgrounds), a short tour after the first sign-in, mobile layout.
 - **Sign-in & Directory:**
   - password, TOTP 2FA with recovery codes, passkeys (WebAuthn) for the panel;
@@ -58,6 +58,8 @@ A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in repl
   - OIDC (GitHub, Google, any OIDC provider) for both the panel and the RustDesk client;
   - the public client API and the admin panel can live on different hosts (e.g. panel
     only on a VPN/tailnet).
+- **Built-in VPN:** WireGuard (QR code or file per device) and Tailscale, set up in the panel;
+  no root, nothing to install on the server, devices reach only the panel ([docs](docs/vpn.md)).
 - **Server control & Routing:**
   - relay servers, GeoIP and CIDR prefix routing, dynamic STUN fetch;
   - opt-in, token-authenticated panel federation to see peer panels' relays;
@@ -145,6 +147,7 @@ the lejianwen API/login patches + hardening and keepalive fixes).
 | [`docs/web-client.md`](docs/web-client.md) | browser remote desktop client: proxy requirements, who can use it, security model |
 | [`docs/install-client.md`](docs/install-client.md), [`docs/share-links.md`](docs/share-links.md) | preconfigured client downloads; public share links for people without an account |
 | [`docs/acl-policy.md`](docs/acl-policy.md) | declarative Access Policy (Tailscale-style HuJSON), roles, test assertions and GitOps workflow |
+| [`docs/vpn.md`](docs/vpn.md) | built-in WireGuard and Tailscale: setup, first device, troubleshooting |
 | [`docs/oidc.md`](docs/oidc.md) | single sign-on: Authentik, Keycloak, Pocket ID, GitHub, Google |
 | [`docs/monitoring.md`](docs/monitoring.md) | metrics, Grafana dashboard, alert rules |
 | [`docs/relay-agents.md`](docs/relay-agents.md) | extra relays on other hosts (relay agents) |
@@ -209,7 +212,7 @@ Tool list, token file setup and details: [docs/mcp.md](docs/mcp.md).
 
 ## Building from source
 
-Requirements: Go 1.26+, Node 20.19+ (only to build the UI).
+Requirements: Go 1.27.4+, Node 20.19+ (only to build the UI).
 
 ```sh
 make web build                      # builds web/dist, then bin/rdpanel with the UI embedded

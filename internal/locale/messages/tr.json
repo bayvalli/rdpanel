@@ -1,0 +1,60 @@
+{
+  "mail": {
+    "test": {
+      "subject": "{{.Title}} test e-postası",
+      "lines": [
+        "Bu bir {{.Title}} test iletisidir.",
+        "Bu iletiyi aldıysanız giden e-posta ayarları doğru yapılandırılmış demektir."
+      ]
+    },
+    "verify_email": {
+      "subject": "{{.Title}} doğrulama kodunuz: {{.Code}}",
+      "lines": [
+        "Merhaba {{.Username}},",
+        "E-posta adresinizi doğrulamak için şu kodu kullanın:",
+        "{{code .Code}}",
+        "Kod {{.Minutes}} dakika geçerlidir. Kodu siz istemediyseniz bu iletiyi dikkate almayın."
+      ]
+    },
+    "login_code": {
+      "subject": "{{.Title}} giriş kodunuz: {{.Code}}",
+      "lines": [
+        "Merhaba {{.Username}},",
+        "Giriş kodunuz:",
+        "{{code .Code}}",
+        "Kod {{.Minutes}} dakika geçerlidir.{{if .IP}} İsteğin geldiği IP adresi: {{.IP}}.{{end}}",
+        "Bu isteği siz göndermediyseniz parolanızı değiştirin. Başka biri parolanızı biliyor."
+      ]
+    },
+    "password_reset": {
+      "subject": "{{.Title}} parolanızı sıfırlayın",
+      "lines": [
+        "Merhaba {{.Username}},",
+        "Hesabınız için{{if .IP}} {{.IP}} adresinden{{end}} parola sıfırlama isteği geldi. Yeni parola belirlemek için şu bağlantıyı açın:",
+        "{{link .Link}}",
+        "Bu tek kullanımlık bağlantı {{.Minutes}} dakika geçerlidir. Parolanız sıfırlandığında tüm oturumlar kapatılacak.",
+        "Bu isteği siz göndermediyseniz iletiyi dikkate almayın. Parolanız değişmeyecek."
+      ]
+    }
+  },
+  "oidc": {
+    "lang": "tr",
+    "title": "Giriş yapıldı",
+    "body": "RustDesk’e giriş yaptınız.",
+    "button": "RustDesk’e dön",
+    "hint": "Bu sekmeyi kapatabilirsiniz.",
+    "fail_title": "Giriş yapılamadı",
+    "fail_hint": "RustDesk’e dönüp tekrar deneyin.",
+    "confirm": {
+      "title": "RustDesk’e giriş yapılsın mı?",
+      "intro": "Bir RustDesk istemcisi hesabınızla giriş yapmak istiyor. Yalnızca bu cihazda giriş işlemini siz başlattıysanız devam edin.",
+      "account_label": "Hesap",
+      "device_label": "Cihaz",
+      "id_label": "RustDesk kimliği",
+      "code_label": "Kimlik doğrulama uygulamanızdaki kod",
+      "approve": "Giriş yap",
+      "cancel": "İptal",
+      "hint": "İşlemi siz başlatmadıysanız iptal edin. Bu istek %d dakika geçerlidir."
+    }
+  }
+}

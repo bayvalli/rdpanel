@@ -30,6 +30,7 @@
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
     "@hookform/resolvers": "^5.2.2",
+    "@noble/curves": "^2.5.2",
     "@radix-ui/react-alert-dialog": "^1.2.1",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-dialog": "^1.1.15",

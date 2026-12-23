@@ -69,6 +69,8 @@ type Store struct {
 	Approvals *Approvals
 	// AgentAudits is the journal agents send to the panel.
 	AgentAudits *AgentAudits
+	// VPNPeers are the devices of the embedded WireGuard network.
+	VPNPeers *VPNPeers
 }
 
 // Option configures a Store.
@@ -138,6 +140,7 @@ func build(d *db.DB, q db.Querier, o options) *Store {
 	s.ServerShareLinks = &ServerShareLinks{q: q, now: now}
 	s.Approvals = &Approvals{q: q, now: now}
 	s.AgentAudits = &AgentAudits{q: q, d: d, now: now}
+	s.VPNPeers = &VPNPeers{q: q, now: now}
 	return s
 }
 

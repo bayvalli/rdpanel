@@ -169,6 +169,13 @@ func registerResources(r chi.Router, c *authCore) {
 		r.Post("/settings/ldap/test", a.handleTestLDAP)
 		r.Post("/settings/ldap/sync", a.handleSyncLDAP)
 
+		r.Get("/vpn", a.vpnReady(a.handleGetVPN))
+		r.Put("/vpn/wireguard", a.vpnReady(a.handleUpdateVPNWireGuard))
+		r.Post("/vpn/wireguard/peers", a.vpnReady(a.handleCreateVPNPeer))
+		r.Delete("/vpn/wireguard/peers/{peer_id}", a.vpnReady(a.handleDeleteVPNPeer))
+		r.Put("/vpn/tailscale", a.vpnReady(a.handleUpdateVPNTailscale))
+		r.Post("/vpn/tailscale/logout", a.vpnReady(a.handleLogoutVPNTailscale))
+
 		r.Get("/backup/export", a.handleBackupExport)
 		r.Post("/backup/import", a.handleBackupImport)
 	})

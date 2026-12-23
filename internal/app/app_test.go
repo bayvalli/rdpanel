@@ -22,6 +22,7 @@ import (
 	"github.com/bropines/rdpanel/internal/crypto"
 	"github.com/bropines/rdpanel/internal/db/dbtest"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/vpn"
 )
 
 func testEnv(t *testing.T, extra map[string]string) (config.LookupFunc, string) {
@@ -113,6 +114,11 @@ func TestRoutes(t *testing.T) {
 	rec = do(t, h, http.MethodGet, "/metrics", "127.0.0.1:1234", map[string]string{"X-Forwarded-For": "198.51.100.1"})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("metrics via proxy must be forbidden: %d", rec.Code)
+	}
+	// An allowed address does not count when the request comes from a VPN device.
+	rec = do(t, vpn.Handler(h, vpn.ViaWireGuard, "X-Forwarded-For"), http.MethodGet, "/metrics", "127.0.0.1:1234", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("metrics over VPN: %d", rec.Code)
 	}
 	rec = do(t, h, http.MethodGet, "/metrics", "203.0.113.5:1234", nil)
 	if rec.Code != http.StatusForbidden {

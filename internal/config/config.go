@@ -955,6 +955,15 @@ func (c *Config) HTTPS() bool {
 // (session, CSRF, OIDC binding) get the Secure attribute.
 func (c *Config) AdminHTTPS() bool { return strings.HasPrefix(c.AdminURL, "https://") }
 
+// PublicHost is the host name of PublicURL, without the port ("" when unset).
+func (c *Config) PublicHost() string {
+	u, err := url.Parse(c.PublicURL)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
+}
+
 // ErrWebAuthnUnconfigured means no panel URL is known, so passkeys are off.
 var ErrWebAuthnUnconfigured = errors.New("no admin_url/public_url and no webauthn.origins: passkeys are disabled")
 

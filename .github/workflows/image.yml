@@ -53,7 +53,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  IMAGE: ghcr.io/bropines/rdpanel
+  IMAGE: ghcr.io/bayvalli/rdpanel
   SERVER_REPO: bropines/rustdesk-server
   # The single pinned hbbs/hbbr source (push, tag and manual builds unless
   # server_ref overrides it); bump deliberately after testing a newer commit of

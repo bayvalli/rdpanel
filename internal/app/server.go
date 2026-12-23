@@ -25,6 +25,7 @@ import (
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/oidc"
 	"github.com/bropines/rdpanel/internal/relays"
+	"github.com/bropines/rdpanel/internal/vpn"
 	"github.com/bropines/rdpanel/internal/web"
 )
 
@@ -58,7 +59,7 @@ func (a *App) Handler() http.Handler {
 	)
 
 	r.Get("/healthz", a.handleHealthz)
-	r.With(httpx.AllowIPs(cfg.HTTP.MetricsAllowPrefixes())).
+	r.With(notFromVPN, httpx.AllowIPs(cfg.HTTP.MetricsAllowPrefixes())).
 		Handle("/metrics", promhttp.HandlerFor(a.Registry, promhttp.HandlerOpts{}))
 
 	var shareDeps adminapi.Deps // filled in by the /api route below
@@ -69,6 +70,7 @@ func (a *App) Handler() http.Handler {
 			Log: a.Log.With("component", "adminapi"), Config: cfg, Store: a.Store, AEAD: a.AEAD,
 			JWT: a.JWT, Hasher: a.Hasher, Limiter: a.Limiter, Metrics: a.Registry, TOTP: a.TOTP, Mail: a.Mail,
 			LDAP:        a.LDAP,
+			VPN:         a.VPN,
 			WebSessions: a.WebSessions,
 			Telemetry:   a.Telemetry,
 			DeviceRate:  adminapi.DeviceRateInfo{Rate: clientapi.DefaultDeviceRate.Rate, Burst: clientapi.DefaultDeviceRate.Burst},
@@ -153,6 +155,7 @@ func (a *App) Handler() http.Handler {
 	// /internal is the same JSON 404.
 	if a.hbbsAuthz != nil {
 		r.Route("/internal", func(ir chi.Router) {
+			ir.Use(notFromVPN)
 			ir.NotFound(httpx.NotFound)
 			ir.MethodNotAllowed(httpx.NotFound)
 			ir.Handle(strings.TrimPrefix(authz.Path, "/internal"), a.hbbsAuthz)
@@ -173,6 +176,19 @@ func (a *App) Handler() http.Handler {
 
 	r.Handle("/*", a.SPA)
 	return r
+}
+
+// notFromVPN hides routes that are open to some addresses: those lists are
+// written for the server's own networks, and a VPN device may have an address
+// from the same private range.
+func notFromVPN(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if vpn.RequestVia(r.Context()) != "" {
+			httpx.NotFound(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (a *App) webWSProxy(targetAddr string) http.Handler {
@@ -229,21 +245,32 @@ func (a *App) Serve(ctx context.Context) error {
 
 // ServeListener is Serve on an existing listener (tests use 127.0.0.1:0).
 func (a *App) ServeListener(ctx context.Context, ln net.Listener) error {
-	srv := &http.Server{
-		Handler:           a.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       60 * time.Second,
-		// No WriteTimeout: /api/v1/events streams (SSE). Handlers bound their own work.
-		IdleTimeout:    120 * time.Second,
-		MaxHeaderBytes: 64 << 10,
-		ErrorLog:       slog.NewLogLogger(a.Log.Handler(), slog.LevelWarn),
-		BaseContext:    func(net.Listener) context.Context { return ctx },
+	handler := a.Handler()
+	newServer := func(h http.Handler) *http.Server {
+		return &http.Server{
+			Handler:           h,
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       60 * time.Second,
+			// No WriteTimeout: /api/v1/events streams (SSE). Handlers bound their own work.
+			IdleTimeout:    120 * time.Second,
+			MaxHeaderBytes: 64 << 10,
+			ErrorLog:       slog.NewLogLogger(a.Log.Handler(), slog.LevelWarn),
+			BaseContext:    func(net.Listener) context.Context { return ctx },
+		}
 	}
+	srv := newServer(handler)
 
 	workerCtx, stopWorkers := context.WithCancel(ctx)
 	defer stopWorkers()
 	var wg sync.WaitGroup
 	a.startWorkers(workerCtx, &wg)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		a.VPN.Run(workerCtx, func(via vpn.Via) *http.Server {
+			return newServer(vpn.Handler(handler, via, a.Config.HTTP.RealIPHeader))
+		})
+	}()
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Serve(ln) }()

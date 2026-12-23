@@ -18,6 +18,7 @@ import { strategyHandlers } from "@/mocks/strategies";
 import { aclHandlers } from "@/mocks/acl";
 import { seedAgentAudit, seedApprovals } from "@/mocks/agents";
 import { ldapHandlers } from "@/mocks/ldap";
+import { vpnHandlers } from "@/mocks/vpn";
 import { canShareMock, shareHandlers } from "@/mocks/share";
 
 type S = Schemas;
@@ -1993,6 +1994,7 @@ export const handlers = [
   ...strategyHandlers,
   ...aclHandlers,
   ...ldapHandlers,
+  ...vpnHandlers,
   ...shareHandlers(me),
 ];
 

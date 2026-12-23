@@ -32,7 +32,7 @@ info:
     `provider_unavailable`, `last_admin`, `server_unavailable`, `passkey_failed`,
     `passkeys_unavailable`, `no_passkeys`, `passkey_limit`, `reauth_required`,
     `insufficient_scope`, `cookie_session_required`, `api_token_limit`, `role_in_use`,
-    `share_link_limit`, `gone`).
+    `share_link_limit`, `vpn_self_lockout`, `vpn_logout_incomplete`, `gone`).
 
     **Route guards.** Resource routes require a full session; while an admin-forced
     2FA enrolment is pending only `/auth/*` and `/me/security/*` are reachable
@@ -100,6 +100,10 @@ tags:
   - name: federation
   - name: strategies
   - name: settings
+  - name: vpn
+    description: |
+      Embedded WireGuard and Tailscale: the panel and the RustDesk client API inside a
+      private network. Connected devices can reach the panel's HTTP port and nothing else.
   - name: share
     description: |
       Public server share links (`RDPANEL_SHARE_LINKS_ENABLED`, off by default): pages at
@@ -4709,6 +4713,131 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /vpn:
+    get:
+      tags: [vpn]
+      operationId: getVPN
+      summary: WireGuard and Tailscale settings with their live state.
+      responses:
+        "200":
+          description: Settings and state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VPNStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: The VPN service is not available (`service_unavailable`). }
+  /vpn/wireguard:
+    put:
+      tags: [vpn]
+      operationId: updateVPNWireGuard
+      summary: Change the WireGuard settings; absent fields stay.
+      description: |
+        The server key is created on first use and never returned. A change of `enabled`,
+        `listen_port` or `address` from a connection through WireGuard answers 409
+        `vpn_self_lockout`.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VPNWireGuardInput" }
+      responses:
+        "200":
+          description: State after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VPNStatus" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /vpn/wireguard/peers:
+    post:
+      tags: [vpn]
+      operationId: createVPNPeer
+      summary: Allow a device into the WireGuard network.
+      description: Takes the device's public key; its private key must not be sent to the server.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VPNPeerInput" }
+      responses:
+        "201":
+          description: The device with its address.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VPNPeer" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /vpn/wireguard/peers/{peer_id}:
+    delete:
+      tags: [vpn]
+      operationId: deleteVPNPeer
+      summary: Cut a device off.
+      description: Removing the device this request comes from answers 409 `vpn_self_lockout`.
+      parameters:
+        - name: peer_id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /vpn/tailscale:
+    put:
+      tags: [vpn]
+      operationId: updateVPNTailscale
+      summary: Turn Tailscale on or off, or rename the node.
+      description: |
+        After turning it on, poll `GET /vpn`: `login_url` appears when the node needs to be
+        approved in a Tailscale account. From a connection through Tailscale the change
+        answers 409 `vpn_self_lockout`.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VPNTailscaleInput" }
+      responses:
+        "200":
+          description: State after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VPNStatus" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /vpn/tailscale/logout:
+    post:
+      tags: [vpn]
+      operationId: logoutVPNTailscale
+      summary: Sign the node out of the Tailscale account and turn Tailscale off.
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: State after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VPNStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { description: "Off, but Tailscale could not be told (`vpn_logout_incomplete`): remove the machine in its admin console." }
+
   /events:
     servers:
       - url: /api/v1
@@ -5186,7 +5315,7 @@ components:
       description: >-
         Mail and OIDC use the ISO 639-1 codes in internal/locale/locale.go. Adding a
         language there, here and in both translation folders is checked by the tests.
-      enum: [en, ru, de, zh, ar, es, hu]
+      enum: [en, ru, de, zh, ar, es, hu, tr]
     EmailSettings:
       type: object
       required: [source, enabled, host, port, username, password_set, from, encryption, insecure_skip_verify, default_locale, password_reset_available]
@@ -5228,6 +5357,83 @@ components:
       required: [to]
       properties:
         to: { type: string }
+    VPNStatus:
+      type: object
+      required: [http_port, via, wireguard, tailscale]
+      properties:
+        http_port: { type: integer, description: Port of the panel and the client API inside the VPN. }
+        via: { type: [string, "null"], enum: [wireguard, tailscale, null], description: The VPN this request came in through. }
+        wireguard: { $ref: "#/components/schemas/VPNWireGuard" }
+        tailscale: { $ref: "#/components/schemas/VPNTailscale" }
+    VPNWireGuard:
+      type: object
+      required: [enabled, running, error, diagnosis, endpoint, client_endpoint, listen_port, address, public_key, peers]
+      properties:
+        enabled: { type: boolean }
+        running: { type: boolean }
+        error: { type: [string, "null"], description: Why it is not running. }
+        diagnosis:
+          type: [string, "null"]
+          enum: [ok, no_packets, wrong_server_key, unknown_device, null]
+          description: |
+            `no_packets`: nothing arrived at the UDP port yet (firewall, port not published);
+            `wrong_server_key`: a device uses another server key; `unknown_device`: a device's
+            own key is not in the list. Null while not running.
+        endpoint: { type: string, description: "Public host, optionally with a port." }
+        client_endpoint: { type: string, description: "Endpoint with the port, for client configurations." }
+        listen_port: { type: integer }
+        address: { type: string, description: "The server's address with the network prefix.", examples: ["10.66.66.1/24"] }
+        public_key: { type: [string, "null"], description: Null until WireGuard is turned on for the first time. }
+        peers:
+          type: array
+          items: { $ref: "#/components/schemas/VPNPeer" }
+    VPNPeer:
+      type: object
+      required: [id, name, public_key, address, endpoint, last_handshake_at, rx_bytes, tx_bytes, current, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        public_key: { type: string }
+        address: { type: string }
+        endpoint: { type: [string, "null"], description: The device's public address and port. }
+        last_handshake_at: { type: [string, "null"], format: date-time, description: Null when it has not connected since the start. }
+        rx_bytes: { type: integer, format: int64, description: Received from the device since the start. }
+        tx_bytes: { type: integer, format: int64, description: Sent to the device since the start. }
+        current: { type: boolean, description: This request comes from the device. }
+        created_at: { type: string, format: date-time }
+    VPNTailscale:
+      type: object
+      required: [enabled, running, error, hostname, state, login_url, dns_name, ips]
+      properties:
+        enabled: { type: boolean }
+        running: { type: boolean }
+        error: { type: [string, "null"] }
+        hostname: { type: string }
+        state: { type: [string, "null"], description: "Tailscale backend state, such as `NeedsLogin`, `NeedsMachineAuth`, `Starting` or `Running`." }
+        login_url: { type: [string, "null"], description: "Open it to add the node to a Tailscale account. Always null for API tokens." }
+        dns_name: { type: [string, "null"] }
+        ips:
+          type: array
+          items: { type: string }
+    VPNWireGuardInput:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        endpoint: { type: string }
+        listen_port: { type: integer, minimum: 1, maximum: 65535 }
+        address: { type: string }
+    VPNPeerInput:
+      type: object
+      required: [name, public_key]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+        public_key: { type: string }
+        address: { type: string, description: "Default: the next free address." }
+    VPNTailscaleInput:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        hostname: { type: string, maxLength: 63 }
     LDAPSettings:
       type: object
       required:

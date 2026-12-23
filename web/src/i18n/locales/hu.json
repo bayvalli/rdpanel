@@ -30,7 +30,8 @@
     "closeMenu": "Navigáció bezárása",
     "about": "Névjegy",
     "installClient": "Kliens telepítése",
-    "approvals": "Jóváhagyások"
+    "approvals": "Jóváhagyások",
+    "vpn": "VPN"
   },
   "theme": {
     "toggle": "Téma váltása",
@@ -145,7 +146,9 @@
     "gone": "Ez a hivatkozás már nem érvényes.",
     "insufficient_scope": "Ennek az API-tokennek a jogosultsága ezt nem engedi.",
     "federation_disabled": "A föderáció ki van kapcsolva.",
-    "password_reset_unavailable": "Az e-mailes jelszó-visszaállítás nem érhető el."
+    "password_reset_unavailable": "Az e-mailes jelszó-visszaállítás nem érhető el.",
+    "vpn_self_lockout": "Ezen a VPN-en keresztül csatlakozik. Végezze el a módosítást másik kapcsolatról.",
+    "vpn_logout_incomplete": "A Tailscale ki van kapcsolva, de nem volt elérhető. Távolítsa el ezt a kiszolgálót a Tailscale felügyeleti konzolján."
   },
   "validation": {
     "required": "Kötelező",
@@ -2574,6 +2577,75 @@
       "security": "Jelszó, hitelesítő alkalmazás (TOTP), e-mailes 2FA, Telegram-2FA és passkey-k.",
       "connections": "Kapcsolt OIDC-identitásszolgáltatók és Telegram-bejelentkezés.",
       "tokens": "Személyes API-tokenek szkriptekhez, parancssori eszközökhöz és MCP-ügynökökhöz."
+    }
+  },
+  "vpn": {
+    "description": "A panel és az API-kiszolgáló elérése magánhálózaton keresztül a nyílt internet helyett. A távoli munkameneteket nem érinti.",
+    "apiServer": "API-kiszolgáló a RustDeskhez",
+    "turnOff": "Kikapcsolás",
+    "status": {
+      "on": "Fut",
+      "off": "Kikapcsolva",
+      "failed": "Nem fut"
+    },
+    "wireguard": {
+      "description": "Beépített: a kiszolgálóra semmit sem kell telepíteni. Az eszközök csak ezt a panelt érik el.",
+      "endpoint": "Nyilvános cím",
+      "endpointHint": "A kiszolgáló gépneve vagy IP-címe",
+      "port": "UDP-port",
+      "address": "Cím a VPN-ben",
+      "offTitle": "Kikapcsolja a WireGuardot?",
+      "offHint": "A csatlakozott eszközök elveszítik a hozzáférést, amíg újra be nem kapcsolja. Az eszközlista megmarad."
+    },
+    "diagnosis": {
+      "no_packets": "Még nem érkezett csomag a(z) {{port}} UDP-portra. Ha egy eszköz már próbál csatlakozni, nyissa meg a portot a kiszolgáló tűzfalán, és tegye közzé, ha a panel Dockerben fut.",
+      "wrong_server_key": "Valaki hibás kiszolgálókulccsal próbál csatlakozni. Ha az Ön eszköze, adja hozzá újra, vagy javítsa rajta a [Peer] alatti PublicKey értéket.",
+      "unknown_device": "Valaki helyes kiszolgálókulccsal próbál csatlakozni, de a saját kulcsa nincs a listában. Ha az Ön eszköze, adja hozzá itt."
+    },
+    "devices": {
+      "title": "Eszközök",
+      "add": "Eszköz hozzáadása",
+      "empty": "Még nincsenek eszközök",
+      "emptyHint": "Adjon hozzá egy eszközt, hogy QR-kódként vagy fájlként megkapja a beállításait.",
+      "current": "Ez az eszköz",
+      "lastSeen": "Utoljára látva",
+      "never": "Még nem csatlakozott",
+      "remove": "Eltávolítás: {{name}}",
+      "removeTitle": "Eltávolítja ezt az eszközt: {{name}}?",
+      "removeHint": "Az eszköz azonnal elveszíti a hozzáférést."
+    },
+    "add": {
+      "hint": "Az eszköz privát kulcsa a böngészőben készül, és soha nem jut el a kiszolgálóra.",
+      "name": "Név",
+      "ownKey": "Már van nyilvános kulcsom",
+      "publicKey": "Nyilvános kulcs",
+      "publicKeyHint": "A WireGuard alkalmazásban üres alagút hozzáadásakor látható."
+    },
+    "ready": {
+      "title": "Az eszköz készen áll: {{name}}",
+      "hint": "Telefonon olvassa be a kódot a WireGuard alkalmazással, számítógépen importálja a fájlt. Csak egyszer jelenik meg.",
+      "ownKeyHint": "Illessze be a WireGuard alkalmazás alagútjába, és tartsa meg ott a PrivateKey sort.",
+      "qr": "WireGuard-beállítás QR-kódként",
+      "download": "Fájl letöltése"
+    },
+    "tailscale": {
+      "description": "Csatlakozás a Tailscale-hálózatához. Nem kell portot nyitni.",
+      "hostname": "Név a Tailscale-ben",
+      "loginHint": "A befejezéshez adja hozzá ezt a kiszolgálót a Tailscale-fiókjához.",
+      "login": "Bejelentkezés a Tailscale-be",
+      "waiting": "Csatlakozás…",
+      "approve": "Jóváhagyásra vár a Tailscale felügyeleti konzolján.",
+      "logout": "Kijelentkezés a Tailscale-ből",
+      "logoutTitle": "Kijelentkezik a Tailscale-ből?",
+      "logoutHint": "A kiszolgáló kilép a Tailscale-hálózatából. Az újbóli használathoz ismét be kell jelentkeznie."
+    },
+    "invalid": {
+      "endpoint": "Adjon meg egy gépnevet vagy IP-címet, szükség esetén porttal.",
+      "listen_port": "Adjon meg egy portot 1 és 65535 között.",
+      "address": "Adjon meg egy privát IPv4-címet /16 és /30 közötti előtaggal, például 10.66.66.1/24. A meglévő eszközöknek bele kell férniük a hálózatba.",
+      "name": "Adjon meg egy legfeljebb 64 karakteres nevet. Ha a név megfelelő, a VPN-ben nincs több szabad cím.",
+      "public_key": "Ez nem WireGuard nyilvános kulcs, vagy már egy másik eszköz használja.",
+      "hostname": "Csak betűket, számjegyeket és kötőjelet használjon, legfeljebb 63 karaktert."
     }
   }
 }
