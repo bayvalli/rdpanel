@@ -346,6 +346,25 @@ func TestDevicesListFiltersSortPaging(t *testing.T) {
 	}
 }
 
+// sort=alias orders by the name the device column shows: the alias, else the
+// hostname, else the RustDesk ID.
+func TestDevicesSortByShownName(t *testing.T) {
+	e := newREnv(t, true)
+	e.device("100", func(d *store.Device) { d.Hostname = "charlie" })
+	e.device("200", func(d *store.Device) { d.Alias, d.Hostname = "Bravo", "zulu" })
+	e.device("300", func(d *store.Device) { d.Hostname = "alpha" })
+	e.device("400", func(d *store.Device) { d.Hostname = "" })
+	for qs, want := range map[string]string{
+		"sort=alias":  "400,300,200,100",
+		"sort=-alias": "100,200,300,400",
+	} {
+		code, m, _ := e.admin.do("GET", "/devices?"+qs, nil)
+		if got := strings.Join(ids(m, "rustdesk_id"), ","); code != 200 || got != want {
+			t.Errorf("%s: %d got %s want %s", qs, code, got, want)
+		}
+	}
+}
+
 func TestDevicesHeartbeatFallback(t *testing.T) {
 	e := newREnv(t, false)
 	now := e.clk.now()

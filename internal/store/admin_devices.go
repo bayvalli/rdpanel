@@ -165,6 +165,13 @@ func (p *DeviceSearch) where(dl db.Dialect) (string, []any) {
 	return " WHERE " + strings.Join(conds, " AND "), args
 }
 
+// shownDeviceNameSQL returns the SQL sort expression for the name shown in
+// device and address-book entry lists: alias, else hostname, else RustDesk ID,
+// compared case-insensitively.
+func shownDeviceNameSQL(table string) string {
+	return "coalesce(nullif(" + table + ".alias, ''), nullif(" + table + ".hostname, ''), " + table + ".rustdesk_id) COLLATE NOCASE"
+}
+
 func (p *DeviceSearch) orderBy(dl db.Dialect) (string, []any, error) {
 	var (
 		expr string
@@ -178,7 +185,9 @@ func (p *DeviceSearch) orderBy(dl db.Dialect) (string, []any, error) {
 	case "hostname":
 		expr = "d.hostname COLLATE NOCASE"
 	case "alias":
-		expr = "d.alias COLLATE NOCASE"
+		// The device column shows the alias, else the hostname, else the
+		// RustDesk ID (deviceName in the UI); sort by what it shows.
+		expr = shownDeviceNameSQL("d")
 	case "os":
 		expr = "d.os COLLATE NOCASE"
 	case "client_version":

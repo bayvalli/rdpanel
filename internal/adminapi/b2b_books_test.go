@@ -3,6 +3,7 @@ package adminapi
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bropines/rdpanel/internal/store"
@@ -704,5 +705,43 @@ func TestSharePersonalBookAPIToken(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no audit record of the token share: %+v", ev)
+	}
+}
+
+// Default and sort=alias order address-book entries by the name the UI shows:
+// alias, else hostname, else RustDesk ID, case-insensitively.
+func TestAddressBookEntriesSortByShownName(t *testing.T) {
+	e := newB2Env(t, b2opts{})
+	c, au := e.as("alice", store.RoleUser)
+	book, err := e.st.AddressBooks.EnsurePersonal(e.ctx, au.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := "/address-books/" + strconv.FormatInt(book.ID, 10)
+	for _, en := range []map[string]any{
+		{"rustdesk_id": "100", "hostname": "charlie"},
+		{"rustdesk_id": "200", "alias": "Bravo", "hostname": "zulu"},
+		{"rustdesk_id": "300", "hostname": "alpha"},
+		{"rustdesk_id": "400"},
+	} {
+		code, m, _ := c.do(http.MethodPost, base+"/entries", en)
+		want(t, "seed entry", code, 201, m)
+	}
+	for _, tc := range []struct{ qs, want string }{
+		{"", "400,300,200,100"},
+		{"?sort=alias", "400,300,200,100"},
+		{"?sort=-alias", "100,200,300,400"},
+	} {
+		code, m, _ := c.do(http.MethodGet, base+"/entries"+tc.qs, nil)
+		if code != 200 {
+			t.Fatalf("%s: %d %v", tc.qs, code, m)
+		}
+		var got []string
+		for _, it := range b2bItems(m) {
+			got = append(got, it["rustdesk_id"].(string))
+		}
+		if s := strings.Join(got, ","); s != tc.want {
+			t.Errorf("%s: got %s want %s", tc.qs, s, tc.want)
+		}
 	}
 }

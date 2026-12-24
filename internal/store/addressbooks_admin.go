@@ -319,7 +319,8 @@ type EntryListFilter struct {
 }
 
 var entrySorts = map[string]string{
-	"alias": "e.alias COLLATE NOCASE", "rustdesk_id": "e.rustdesk_id", "hostname": "e.hostname COLLATE NOCASE",
+	// Match the entry column in the UI (deviceName): alias, else hostname, else RustDesk ID.
+	"alias": shownDeviceNameSQL("e"), "rustdesk_id": "e.rustdesk_id", "hostname": "e.hostname COLLATE NOCASE",
 	"updated_at": "e.updated_at",
 }
 
@@ -348,6 +349,7 @@ func (r *AddressBooks) ListEntriesFiltered(ctx context.Context, bookID int64, f 
 	var (
 		order     string
 		orderArgs []any
+		desc      bool
 	)
 	if strings.TrimPrefix(f.Sort, "-") == "online" {
 		ids := f.OnlineIDs
@@ -357,18 +359,17 @@ func (r *AddressBooks) ListEntriesFiltered(ctx context.Context, bookID int64, f 
 		raw, _ := json.Marshal(ids)
 		order = "(CASE WHEN d.id IS NULL THEN 0 WHEN " + r.d.Dialect().InJSONArray("e.rustdesk_id", "") + " THEN 2 ELSE 1 END)"
 		orderArgs = append(orderArgs, string(raw))
-		if strings.HasPrefix(f.Sort, "-") {
-			order += " DESC"
-		}
+		desc = strings.HasPrefix(f.Sort, "-")
 	} else {
-		col, desc := sortSpec(f.Sort, entrySorts, "alias")
-		order = col
-		if desc {
-			order += " DESC"
-		}
+		order, desc = sortSpec(f.Sort, entrySorts, "alias")
+	}
+	idOrder := ", e.id"
+	if desc {
+		order += " DESC"
+		idOrder += " DESC"
 	}
 	queryArgs := append(append(args, orderArgs...), clampLimit(f.Limit, 50, 1000), max(f.Offset, 0))
-	rows, err := r.q.QueryContext(ctx, `SELECT `+entryColumns+entryFrom+cond+` ORDER BY `+order+`, e.id LIMIT ? OFFSET ?`,
+	rows, err := r.q.QueryContext(ctx, `SELECT `+entryColumns+entryFrom+cond+` ORDER BY `+order+idOrder+` LIMIT ? OFFSET ?`,
 		queryArgs...)
 	if err != nil {
 		return nil, 0, mapErr(err)
